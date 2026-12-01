@@ -73,6 +73,14 @@
          type = "int";
       }
    }
+   element hft_hps_system
+   {
+      datum _originalDeviceFamily
+      {
+         value = "Cyclone V";
+         type = "String";
+      }
+   }
    element hps
    {
       datum _sortIndex
@@ -110,6 +118,22 @@
       datum baseAddress
       {
          value = "48";
+         type = "String";
+      }
+   }
+   element trading_stream_mmio_0
+   {
+      datum _sortIndex
+      {
+         value = "8";
+         type = "int";
+      }
+   }
+   element trading_stream_mmio_0.avs
+   {
+      datum baseAddress
+      {
+         value = "256";
          type = "String";
       }
    }
@@ -802,6 +826,20 @@
   <parameter name="simDrivenValue" value="0" />
   <parameter name="width" value="1" />
  </module>
+ <module
+   name="trading_stream_mmio_0"
+   kind="trading_stream_mmio"
+   version="1.0"
+   enabled="1" />
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="hps.h2f_lw_axi_master"
+   end="trading_stream_mmio_0.avs">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0100" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
  <connection
    kind="avalon"
    version="18.1"
@@ -876,6 +914,11 @@
    kind="clock"
    version="18.1"
    start="config_clk.out_clk"
+   end="trading_stream_mmio_0.clk" />
+ <connection
+   kind="clock"
+   version="18.1"
+   start="config_clk.out_clk"
    end="hps.h2f_lw_axi_clock" />
  <connection
    kind="reset"
@@ -902,6 +945,11 @@
    version="18.1"
    start="global_reset.out_reset"
    end="cycles_pio.reset" />
+ <connection
+   kind="reset"
+   version="18.1"
+   start="global_reset.out_reset"
+   end="trading_stream_mmio_0.reset" />
  <interconnectRequirement for="$system" name="qsys_mm.clockCrossingAdapter" value="FIFO" />
  <interconnectRequirement for="$system" name="qsys_mm.maxAdditionalLatency" value="0" />
 </system>
