@@ -65,6 +65,78 @@
          type = "String";
       }
    }
+   element dma_decision_dispatcher
+   {
+      datum _sortIndex
+      {
+         value = "11";
+         type = "int";
+      }
+   }
+   element dma_decision_dispatcher.CSR
+   {
+      datum baseAddress
+      {
+         value = "576";
+         type = "String";
+      }
+   }
+   element dma_decision_dispatcher.Descriptor_Slave
+   {
+      datum baseAddress
+      {
+         value = "608";
+         type = "String";
+      }
+   }
+   element dma_decision_dispatcher.Response_Slave
+   {
+      datum baseAddress
+      {
+         value = "640";
+         type = "String";
+      }
+   }
+   element dma_decision_writer
+   {
+      datum _sortIndex
+      {
+         value = "12";
+         type = "int";
+      }
+   }
+   element dma_price_dispatcher
+   {
+      datum _sortIndex
+      {
+         value = "9";
+         type = "int";
+      }
+   }
+   element dma_price_dispatcher.CSR
+   {
+      datum baseAddress
+      {
+         value = "512";
+         type = "String";
+      }
+   }
+   element dma_price_dispatcher.Descriptor_Slave
+   {
+      datum baseAddress
+      {
+         value = "544";
+         type = "String";
+      }
+   }
+   element dma_price_reader
+   {
+      datum _sortIndex
+      {
+         value = "10";
+         type = "int";
+      }
+   }
    element global_reset
    {
       datum _sortIndex
@@ -87,6 +159,14 @@
       {
          value = "2";
          type = "int";
+      }
+   }
+   element hps.f2h_sdram0_data
+   {
+      datum baseAddress
+      {
+         value = "0";
+         type = "String";
       }
    }
    element price_pio
@@ -119,6 +199,14 @@
       {
          value = "48";
          type = "String";
+      }
+   }
+   element trading_8lane_stream_adapter_0
+   {
+      datum _sortIndex
+      {
+         value = "13";
+         type = "int";
       }
    }
    element trading_stream_mmio_0
@@ -258,6 +346,96 @@
   <parameter name="width" value="2" />
  </module>
  <module
+   name="dma_decision_dispatcher"
+   kind="modular_sgdma_dispatcher"
+   version="18.1"
+   enabled="1">
+  <parameter name="BURST_ENABLE" value="0" />
+  <parameter name="BURST_WRAPPING_SUPPORT" value="0" />
+  <parameter name="CSR_ADDRESS_WIDTH" value="3" />
+  <parameter name="DATA_FIFO_DEPTH" value="32" />
+  <parameter name="DATA_WIDTH" value="32" />
+  <parameter name="DESCRIPTOR_FIFO_DEPTH" value="128" />
+  <parameter name="ENHANCED_FEATURES" value="0" />
+  <parameter name="GUI_RESPONSE_PORT" value="0" />
+  <parameter name="MAX_BURST_COUNT" value="2" />
+  <parameter name="MAX_BYTE" value="1024" />
+  <parameter name="MAX_STRIDE" value="1" />
+  <parameter name="MODE" value="2" />
+  <parameter name="PREFETCHER_USE_CASE" value="0" />
+  <parameter name="PROGRAMMABLE_BURST_ENABLE" value="0" />
+  <parameter name="STRIDE_ENABLE" value="0" />
+  <parameter name="TRANSFER_TYPE" value="Aligned Accesses" />
+ </module>
+ <module
+   name="dma_decision_writer"
+   kind="dma_write_master"
+   version="18.1"
+   enabled="1">
+  <parameter name="BURST_ENABLE" value="1" />
+  <parameter name="DATA_WIDTH" value="128" />
+  <parameter name="ERROR_ENABLE" value="0" />
+  <parameter name="ERROR_WIDTH" value="8" />
+  <parameter name="FIFO_DEPTH" value="64" />
+  <parameter name="FIFO_SPEED_OPTIMIZATION" value="1" />
+  <parameter name="FIX_ADDRESS_WIDTH" value="32" />
+  <parameter name="GUI_BURST_WRAPPING_SUPPORT" value="0" />
+  <parameter name="GUI_MAX_BURST_COUNT" value="16" />
+  <parameter name="GUI_PROGRAMMABLE_BURST_ENABLE" value="0" />
+  <parameter name="GUI_STRIDE_WIDTH" value="1" />
+  <parameter name="LENGTH_WIDTH" value="32" />
+  <parameter name="PACKET_ENABLE" value="0" />
+  <parameter name="STRIDE_ENABLE" value="0" />
+  <parameter name="TRANSFER_TYPE">Full Word Accesses Only</parameter>
+  <parameter name="USE_FIX_ADDRESS_WIDTH" value="0" />
+ </module>
+ <module
+   name="dma_price_dispatcher"
+   kind="modular_sgdma_dispatcher"
+   version="18.1"
+   enabled="1">
+  <parameter name="BURST_ENABLE" value="0" />
+  <parameter name="BURST_WRAPPING_SUPPORT" value="0" />
+  <parameter name="CSR_ADDRESS_WIDTH" value="3" />
+  <parameter name="DATA_FIFO_DEPTH" value="32" />
+  <parameter name="DATA_WIDTH" value="32" />
+  <parameter name="DESCRIPTOR_FIFO_DEPTH" value="128" />
+  <parameter name="ENHANCED_FEATURES" value="0" />
+  <parameter name="GUI_RESPONSE_PORT" value="0" />
+  <parameter name="MAX_BURST_COUNT" value="2" />
+  <parameter name="MAX_BYTE" value="1024" />
+  <parameter name="MAX_STRIDE" value="1" />
+  <parameter name="MODE" value="1" />
+  <parameter name="PREFETCHER_USE_CASE" value="0" />
+  <parameter name="PROGRAMMABLE_BURST_ENABLE" value="0" />
+  <parameter name="STRIDE_ENABLE" value="0" />
+  <parameter name="TRANSFER_TYPE" value="Aligned Accesses" />
+ </module>
+ <module
+   name="dma_price_reader"
+   kind="dma_read_master"
+   version="18.1"
+   enabled="1">
+  <parameter name="BURST_ENABLE" value="1" />
+  <parameter name="CHANNEL_ENABLE" value="0" />
+  <parameter name="CHANNEL_WIDTH" value="8" />
+  <parameter name="DATA_WIDTH" value="128" />
+  <parameter name="ERROR_ENABLE" value="0" />
+  <parameter name="ERROR_WIDTH" value="8" />
+  <parameter name="FIFO_DEPTH" value="64" />
+  <parameter name="FIFO_SPEED_OPTIMIZATION" value="1" />
+  <parameter name="FIX_ADDRESS_WIDTH" value="32" />
+  <parameter name="GUI_BURST_WRAPPING_SUPPORT" value="0" />
+  <parameter name="GUI_MAX_BURST_COUNT" value="16" />
+  <parameter name="GUI_PROGRAMMABLE_BURST_ENABLE" value="0" />
+  <parameter name="GUI_STRIDE_WIDTH" value="1" />
+  <parameter name="LENGTH_WIDTH" value="32" />
+  <parameter name="PACKET_ENABLE" value="0" />
+  <parameter name="STRIDE_ENABLE" value="0" />
+  <parameter name="TRANSFER_TYPE">Full Word Accesses Only</parameter>
+  <parameter name="USE_FIX_ADDRESS_WIDTH" value="0" />
+ </module>
+ <module
    name="global_reset"
    kind="altera_reset_bridge"
    version="18.1"
@@ -365,7 +543,7 @@
   <parameter name="EXPORT_AFI_HALF_CLK" value="false" />
   <parameter name="EXTRA_SETTINGS" value="" />
   <parameter name="F2H_AXI_CLOCK_FREQ" value="100" />
-  <parameter name="F2H_SDRAM0_CLOCK_FREQ" value="100" />
+  <parameter name="F2H_SDRAM0_CLOCK_FREQ" value="50000000" />
   <parameter name="F2H_SDRAM1_CLOCK_FREQ" value="100" />
   <parameter name="F2H_SDRAM2_CLOCK_FREQ" value="100" />
   <parameter name="F2H_SDRAM3_CLOCK_FREQ" value="100" />
@@ -378,8 +556,8 @@
   <parameter name="F2SCLK_SDRAMCLK_Enable" value="false" />
   <parameter name="F2SCLK_SDRAMCLK_FREQ" value="0" />
   <parameter name="F2SCLK_WARMRST_Enable" value="false" />
-  <parameter name="F2SDRAM_Type" value="" />
-  <parameter name="F2SDRAM_Width" value="" />
+  <parameter name="F2SDRAM_Type">Avalon-MM Bidirectional</parameter>
+  <parameter name="F2SDRAM_Width" value="128" />
   <parameter name="F2SINTERRUPT_Enable" value="true" />
   <parameter name="F2S_Width" value="0" />
   <parameter name="FIX_READ_LATENCY" value="8" />
@@ -827,10 +1005,78 @@
   <parameter name="width" value="1" />
  </module>
  <module
+   name="trading_8lane_stream_adapter_0"
+   kind="trading_8lane_stream_adapter"
+   version="1.0"
+   enabled="1" />
+ <module
    name="trading_stream_mmio_0"
    kind="trading_stream_mmio"
    version="1.0"
    enabled="1" />
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="dma_price_reader.Data_Read_Master"
+   end="hps.f2h_sdram0_data">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0000" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="dma_decision_writer.Data_Write_Master"
+   end="hps.f2h_sdram0_data">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0000" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="hps.h2f_lw_axi_master"
+   end="dma_price_dispatcher.CSR">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0200" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="hps.h2f_lw_axi_master"
+   end="dma_decision_dispatcher.CSR">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0240" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="hps.h2f_lw_axi_master"
+   end="dma_price_dispatcher.Descriptor_Slave">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0220" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="hps.h2f_lw_axi_master"
+   end="dma_decision_dispatcher.Descriptor_Slave">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0260" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="hps.h2f_lw_axi_master"
+   end="dma_decision_dispatcher.Response_Slave">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0280" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
  <connection
    kind="avalon"
    version="18.1"
@@ -886,6 +1132,46 @@
   <parameter name="defaultConnection" value="false" />
  </connection>
  <connection
+   kind="avalon_streaming"
+   version="18.1"
+   start="dma_price_reader.Data_Source"
+   end="trading_8lane_stream_adapter_0.sink" />
+ <connection
+   kind="avalon_streaming"
+   version="18.1"
+   start="dma_price_dispatcher.Read_Command_Source"
+   end="dma_price_reader.Command_Sink" />
+ <connection
+   kind="avalon_streaming"
+   version="18.1"
+   start="dma_price_reader.Response_Source"
+   end="dma_price_dispatcher.Read_Response_Sink" />
+ <connection
+   kind="avalon_streaming"
+   version="18.1"
+   start="dma_decision_writer.Response_Source"
+   end="dma_decision_dispatcher.Write_Response_Sink" />
+ <connection
+   kind="avalon_streaming"
+   version="18.1"
+   start="dma_decision_dispatcher.Write_Command_Source"
+   end="dma_decision_writer.Command_Sink" />
+ <connection
+   kind="avalon_streaming"
+   version="18.1"
+   start="trading_8lane_stream_adapter_0.source"
+   end="dma_decision_writer.Data_Sink" />
+ <connection
+   kind="clock"
+   version="18.1"
+   start="config_clk.out_clk"
+   end="dma_price_reader.Clock" />
+ <connection
+   kind="clock"
+   version="18.1"
+   start="config_clk.out_clk"
+   end="dma_decision_writer.Clock" />
+ <connection
    kind="clock"
    version="18.1"
    start="config_clk.out_clk"
@@ -919,7 +1205,47 @@
    kind="clock"
    version="18.1"
    start="config_clk.out_clk"
+   end="dma_price_dispatcher.clock" />
+ <connection
+   kind="clock"
+   version="18.1"
+   start="config_clk.out_clk"
+   end="dma_decision_dispatcher.clock" />
+ <connection
+   kind="clock"
+   version="18.1"
+   start="config_clk.out_clk"
+   end="trading_8lane_stream_adapter_0.clock" />
+ <connection
+   kind="clock"
+   version="18.1"
+   start="config_clk.out_clk"
+   end="hps.f2h_sdram0_clock" />
+ <connection
+   kind="clock"
+   version="18.1"
+   start="config_clk.out_clk"
    end="hps.h2f_lw_axi_clock" />
+ <connection
+   kind="reset"
+   version="18.1"
+   start="global_reset.out_reset"
+   end="dma_price_reader.Clock_reset" />
+ <connection
+   kind="reset"
+   version="18.1"
+   start="global_reset.out_reset"
+   end="dma_decision_writer.Clock_reset" />
+ <connection
+   kind="reset"
+   version="18.1"
+   start="global_reset.out_reset"
+   end="dma_price_dispatcher.clock_reset" />
+ <connection
+   kind="reset"
+   version="18.1"
+   start="global_reset.out_reset"
+   end="dma_decision_dispatcher.clock_reset" />
  <connection
    kind="reset"
    version="18.1"
@@ -950,6 +1276,11 @@
    version="18.1"
    start="global_reset.out_reset"
    end="trading_stream_mmio_0.reset" />
+ <connection
+   kind="reset"
+   version="18.1"
+   start="global_reset.out_reset"
+   end="trading_8lane_stream_adapter_0.reset" />
  <interconnectRequirement for="$system" name="qsys_mm.clockCrossingAdapter" value="FIFO" />
  <interconnectRequirement for="$system" name="qsys_mm.maxAdditionalLatency" value="0" />
 </system>
