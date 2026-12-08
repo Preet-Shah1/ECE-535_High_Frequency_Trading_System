@@ -6,6 +6,7 @@
 module hft_hps_system (
 		input  wire        config_clk_clk,                      //      config_clk.clk
 		output wire        control_export_export,               //  control_export.export
+		input  wire [31:0] cycles_export_export,                //   cycles_export.export
 		input  wire [1:0]  decision_export_export,              // decision_export.export
 		input  wire        reset_n,                             //    global_reset.reset_n
 		output wire [14:0] memory_mem_a,                        //          memory.mem_a
@@ -65,253 +66,622 @@ module hft_hps_system (
 		input  wire        status_export_export                 //   status_export.export
 	);
 
-	wire   [1:0] hps_h2f_lw_axi_master_awburst;               // hps:h2f_lw_AWBURST -> mm_interconnect_0:hps_h2f_lw_axi_master_awburst
-	wire   [3:0] hps_h2f_lw_axi_master_arlen;                 // hps:h2f_lw_ARLEN -> mm_interconnect_0:hps_h2f_lw_axi_master_arlen
-	wire   [3:0] hps_h2f_lw_axi_master_wstrb;                 // hps:h2f_lw_WSTRB -> mm_interconnect_0:hps_h2f_lw_axi_master_wstrb
-	wire         hps_h2f_lw_axi_master_wready;                // mm_interconnect_0:hps_h2f_lw_axi_master_wready -> hps:h2f_lw_WREADY
-	wire  [11:0] hps_h2f_lw_axi_master_rid;                   // mm_interconnect_0:hps_h2f_lw_axi_master_rid -> hps:h2f_lw_RID
-	wire         hps_h2f_lw_axi_master_rready;                // hps:h2f_lw_RREADY -> mm_interconnect_0:hps_h2f_lw_axi_master_rready
-	wire   [3:0] hps_h2f_lw_axi_master_awlen;                 // hps:h2f_lw_AWLEN -> mm_interconnect_0:hps_h2f_lw_axi_master_awlen
-	wire  [11:0] hps_h2f_lw_axi_master_wid;                   // hps:h2f_lw_WID -> mm_interconnect_0:hps_h2f_lw_axi_master_wid
-	wire   [3:0] hps_h2f_lw_axi_master_arcache;               // hps:h2f_lw_ARCACHE -> mm_interconnect_0:hps_h2f_lw_axi_master_arcache
-	wire         hps_h2f_lw_axi_master_wvalid;                // hps:h2f_lw_WVALID -> mm_interconnect_0:hps_h2f_lw_axi_master_wvalid
-	wire  [20:0] hps_h2f_lw_axi_master_araddr;                // hps:h2f_lw_ARADDR -> mm_interconnect_0:hps_h2f_lw_axi_master_araddr
-	wire   [2:0] hps_h2f_lw_axi_master_arprot;                // hps:h2f_lw_ARPROT -> mm_interconnect_0:hps_h2f_lw_axi_master_arprot
-	wire   [2:0] hps_h2f_lw_axi_master_awprot;                // hps:h2f_lw_AWPROT -> mm_interconnect_0:hps_h2f_lw_axi_master_awprot
-	wire  [31:0] hps_h2f_lw_axi_master_wdata;                 // hps:h2f_lw_WDATA -> mm_interconnect_0:hps_h2f_lw_axi_master_wdata
-	wire         hps_h2f_lw_axi_master_arvalid;               // hps:h2f_lw_ARVALID -> mm_interconnect_0:hps_h2f_lw_axi_master_arvalid
-	wire   [3:0] hps_h2f_lw_axi_master_awcache;               // hps:h2f_lw_AWCACHE -> mm_interconnect_0:hps_h2f_lw_axi_master_awcache
-	wire  [11:0] hps_h2f_lw_axi_master_arid;                  // hps:h2f_lw_ARID -> mm_interconnect_0:hps_h2f_lw_axi_master_arid
-	wire   [1:0] hps_h2f_lw_axi_master_arlock;                // hps:h2f_lw_ARLOCK -> mm_interconnect_0:hps_h2f_lw_axi_master_arlock
-	wire   [1:0] hps_h2f_lw_axi_master_awlock;                // hps:h2f_lw_AWLOCK -> mm_interconnect_0:hps_h2f_lw_axi_master_awlock
-	wire  [20:0] hps_h2f_lw_axi_master_awaddr;                // hps:h2f_lw_AWADDR -> mm_interconnect_0:hps_h2f_lw_axi_master_awaddr
-	wire   [1:0] hps_h2f_lw_axi_master_bresp;                 // mm_interconnect_0:hps_h2f_lw_axi_master_bresp -> hps:h2f_lw_BRESP
-	wire         hps_h2f_lw_axi_master_arready;               // mm_interconnect_0:hps_h2f_lw_axi_master_arready -> hps:h2f_lw_ARREADY
-	wire  [31:0] hps_h2f_lw_axi_master_rdata;                 // mm_interconnect_0:hps_h2f_lw_axi_master_rdata -> hps:h2f_lw_RDATA
-	wire         hps_h2f_lw_axi_master_awready;               // mm_interconnect_0:hps_h2f_lw_axi_master_awready -> hps:h2f_lw_AWREADY
-	wire   [1:0] hps_h2f_lw_axi_master_arburst;               // hps:h2f_lw_ARBURST -> mm_interconnect_0:hps_h2f_lw_axi_master_arburst
-	wire   [2:0] hps_h2f_lw_axi_master_arsize;                // hps:h2f_lw_ARSIZE -> mm_interconnect_0:hps_h2f_lw_axi_master_arsize
-	wire         hps_h2f_lw_axi_master_bready;                // hps:h2f_lw_BREADY -> mm_interconnect_0:hps_h2f_lw_axi_master_bready
-	wire         hps_h2f_lw_axi_master_rlast;                 // mm_interconnect_0:hps_h2f_lw_axi_master_rlast -> hps:h2f_lw_RLAST
-	wire         hps_h2f_lw_axi_master_wlast;                 // hps:h2f_lw_WLAST -> mm_interconnect_0:hps_h2f_lw_axi_master_wlast
-	wire   [1:0] hps_h2f_lw_axi_master_rresp;                 // mm_interconnect_0:hps_h2f_lw_axi_master_rresp -> hps:h2f_lw_RRESP
-	wire  [11:0] hps_h2f_lw_axi_master_awid;                  // hps:h2f_lw_AWID -> mm_interconnect_0:hps_h2f_lw_axi_master_awid
-	wire  [11:0] hps_h2f_lw_axi_master_bid;                   // mm_interconnect_0:hps_h2f_lw_axi_master_bid -> hps:h2f_lw_BID
-	wire         hps_h2f_lw_axi_master_bvalid;                // mm_interconnect_0:hps_h2f_lw_axi_master_bvalid -> hps:h2f_lw_BVALID
-	wire   [2:0] hps_h2f_lw_axi_master_awsize;                // hps:h2f_lw_AWSIZE -> mm_interconnect_0:hps_h2f_lw_axi_master_awsize
-	wire         hps_h2f_lw_axi_master_awvalid;               // hps:h2f_lw_AWVALID -> mm_interconnect_0:hps_h2f_lw_axi_master_awvalid
-	wire         hps_h2f_lw_axi_master_rvalid;                // mm_interconnect_0:hps_h2f_lw_axi_master_rvalid -> hps:h2f_lw_RVALID
-	wire         mm_interconnect_0_price_pio_s1_chipselect;   // mm_interconnect_0:price_pio_s1_chipselect -> price_pio:chipselect
-	wire  [31:0] mm_interconnect_0_price_pio_s1_readdata;     // price_pio:readdata -> mm_interconnect_0:price_pio_s1_readdata
-	wire   [1:0] mm_interconnect_0_price_pio_s1_address;      // mm_interconnect_0:price_pio_s1_address -> price_pio:address
-	wire         mm_interconnect_0_price_pio_s1_write;        // mm_interconnect_0:price_pio_s1_write -> price_pio:write_n
-	wire  [31:0] mm_interconnect_0_price_pio_s1_writedata;    // mm_interconnect_0:price_pio_s1_writedata -> price_pio:writedata
-	wire  [31:0] mm_interconnect_0_decision_pio_s1_readdata;  // decision_pio:readdata -> mm_interconnect_0:decision_pio_s1_readdata
-	wire   [1:0] mm_interconnect_0_decision_pio_s1_address;   // mm_interconnect_0:decision_pio_s1_address -> decision_pio:address
-	wire         mm_interconnect_0_control_pio_s1_chipselect; // mm_interconnect_0:control_pio_s1_chipselect -> control_pio:chipselect
-	wire  [31:0] mm_interconnect_0_control_pio_s1_readdata;   // control_pio:readdata -> mm_interconnect_0:control_pio_s1_readdata
-	wire   [1:0] mm_interconnect_0_control_pio_s1_address;    // mm_interconnect_0:control_pio_s1_address -> control_pio:address
-	wire         mm_interconnect_0_control_pio_s1_write;      // mm_interconnect_0:control_pio_s1_write -> control_pio:write_n
-	wire  [31:0] mm_interconnect_0_control_pio_s1_writedata;  // mm_interconnect_0:control_pio_s1_writedata -> control_pio:writedata
-	wire  [31:0] mm_interconnect_0_status_pio_s1_readdata;    // status_pio:readdata -> mm_interconnect_0:status_pio_s1_readdata
-	wire   [1:0] mm_interconnect_0_status_pio_s1_address;     // mm_interconnect_0:status_pio_s1_address -> status_pio:address
-	wire  [31:0] hps_f2h_irq0_irq;                            // irq_mapper:sender_irq -> hps:f2h_irq_p0
-	wire  [31:0] hps_f2h_irq1_irq;                            // irq_mapper_001:sender_irq -> hps:f2h_irq_p1
-	wire         rst_controller_reset_out_reset;              // rst_controller:reset_out -> [control_pio:reset_n, decision_pio:reset_n, mm_interconnect_0:price_pio_reset_reset_bridge_in_reset_reset, price_pio:reset_n, status_pio:reset_n]
-	wire         rst_controller_001_reset_out_reset;          // rst_controller_001:reset_out -> mm_interconnect_0:hps_h2f_lw_axi_master_agent_clk_reset_reset_bridge_in_reset_reset
-	wire         hps_h2f_reset_reset;                         // hps:h2f_rst_n -> rst_controller_001:reset_in0
+	wire          dma_price_reader_data_source_valid;                                     // dma_price_reader:src_valid -> trading_8lane_stream_adapter_0:sink_valid
+	wire  [127:0] dma_price_reader_data_source_data;                                      // dma_price_reader:src_data -> trading_8lane_stream_adapter_0:sink_data
+	wire          dma_price_reader_data_source_ready;                                     // trading_8lane_stream_adapter_0:sink_ready -> dma_price_reader:src_ready
+	wire          dma_price_dispatcher_read_command_source_valid;                         // dma_price_dispatcher:src_read_master_valid -> dma_price_reader:snk_command_valid
+	wire  [255:0] dma_price_dispatcher_read_command_source_data;                          // dma_price_dispatcher:src_read_master_data -> dma_price_reader:snk_command_data
+	wire          dma_price_dispatcher_read_command_source_ready;                         // dma_price_reader:snk_command_ready -> dma_price_dispatcher:src_read_master_ready
+	wire          dma_price_reader_response_source_valid;                                 // dma_price_reader:src_response_valid -> dma_price_dispatcher:snk_read_master_valid
+	wire  [255:0] dma_price_reader_response_source_data;                                  // dma_price_reader:src_response_data -> dma_price_dispatcher:snk_read_master_data
+	wire          dma_price_reader_response_source_ready;                                 // dma_price_dispatcher:snk_read_master_ready -> dma_price_reader:src_response_ready
+	wire          dma_decision_writer_response_source_valid;                              // dma_decision_writer:src_response_valid -> dma_decision_dispatcher:snk_write_master_valid
+	wire  [255:0] dma_decision_writer_response_source_data;                               // dma_decision_writer:src_response_data -> dma_decision_dispatcher:snk_write_master_data
+	wire          dma_decision_writer_response_source_ready;                              // dma_decision_dispatcher:snk_write_master_ready -> dma_decision_writer:src_response_ready
+	wire          dma_decision_dispatcher_write_command_source_valid;                     // dma_decision_dispatcher:src_write_master_valid -> dma_decision_writer:snk_command_valid
+	wire  [255:0] dma_decision_dispatcher_write_command_source_data;                      // dma_decision_dispatcher:src_write_master_data -> dma_decision_writer:snk_command_data
+	wire          dma_decision_dispatcher_write_command_source_ready;                     // dma_decision_writer:snk_command_ready -> dma_decision_dispatcher:src_write_master_ready
+	wire          trading_8lane_stream_adapter_0_source_valid;                            // trading_8lane_stream_adapter_0:source_valid -> dma_decision_writer:snk_valid
+	wire  [127:0] trading_8lane_stream_adapter_0_source_data;                             // trading_8lane_stream_adapter_0:source_data -> dma_decision_writer:snk_data
+	wire          trading_8lane_stream_adapter_0_source_ready;                            // dma_decision_writer:snk_ready -> trading_8lane_stream_adapter_0:source_ready
+	wire  [127:0] dma_price_reader_data_read_master_readdata;                             // mm_interconnect_0:dma_price_reader_Data_Read_Master_readdata -> dma_price_reader:master_readdata
+	wire          dma_price_reader_data_read_master_waitrequest;                          // mm_interconnect_0:dma_price_reader_Data_Read_Master_waitrequest -> dma_price_reader:master_waitrequest
+	wire   [31:0] dma_price_reader_data_read_master_address;                              // dma_price_reader:master_address -> mm_interconnect_0:dma_price_reader_Data_Read_Master_address
+	wire          dma_price_reader_data_read_master_read;                                 // dma_price_reader:master_read -> mm_interconnect_0:dma_price_reader_Data_Read_Master_read
+	wire   [15:0] dma_price_reader_data_read_master_byteenable;                           // dma_price_reader:master_byteenable -> mm_interconnect_0:dma_price_reader_Data_Read_Master_byteenable
+	wire          dma_price_reader_data_read_master_readdatavalid;                        // mm_interconnect_0:dma_price_reader_Data_Read_Master_readdatavalid -> dma_price_reader:master_readdatavalid
+	wire    [4:0] dma_price_reader_data_read_master_burstcount;                           // dma_price_reader:master_burstcount -> mm_interconnect_0:dma_price_reader_Data_Read_Master_burstcount
+	wire          dma_decision_writer_data_write_master_waitrequest;                      // mm_interconnect_0:dma_decision_writer_Data_Write_Master_waitrequest -> dma_decision_writer:master_waitrequest
+	wire   [31:0] dma_decision_writer_data_write_master_address;                          // dma_decision_writer:master_address -> mm_interconnect_0:dma_decision_writer_Data_Write_Master_address
+	wire   [15:0] dma_decision_writer_data_write_master_byteenable;                       // dma_decision_writer:master_byteenable -> mm_interconnect_0:dma_decision_writer_Data_Write_Master_byteenable
+	wire          dma_decision_writer_data_write_master_write;                            // dma_decision_writer:master_write -> mm_interconnect_0:dma_decision_writer_Data_Write_Master_write
+	wire  [127:0] dma_decision_writer_data_write_master_writedata;                        // dma_decision_writer:master_writedata -> mm_interconnect_0:dma_decision_writer_Data_Write_Master_writedata
+	wire    [4:0] dma_decision_writer_data_write_master_burstcount;                       // dma_decision_writer:master_burstcount -> mm_interconnect_0:dma_decision_writer_Data_Write_Master_burstcount
+	wire  [127:0] mm_interconnect_0_hps_f2h_sdram0_data_readdata;                         // hps:f2h_sdram0_READDATA -> mm_interconnect_0:hps_f2h_sdram0_data_readdata
+	wire          mm_interconnect_0_hps_f2h_sdram0_data_waitrequest;                      // hps:f2h_sdram0_WAITREQUEST -> mm_interconnect_0:hps_f2h_sdram0_data_waitrequest
+	wire   [27:0] mm_interconnect_0_hps_f2h_sdram0_data_address;                          // mm_interconnect_0:hps_f2h_sdram0_data_address -> hps:f2h_sdram0_ADDRESS
+	wire          mm_interconnect_0_hps_f2h_sdram0_data_read;                             // mm_interconnect_0:hps_f2h_sdram0_data_read -> hps:f2h_sdram0_READ
+	wire   [15:0] mm_interconnect_0_hps_f2h_sdram0_data_byteenable;                       // mm_interconnect_0:hps_f2h_sdram0_data_byteenable -> hps:f2h_sdram0_BYTEENABLE
+	wire          mm_interconnect_0_hps_f2h_sdram0_data_readdatavalid;                    // hps:f2h_sdram0_READDATAVALID -> mm_interconnect_0:hps_f2h_sdram0_data_readdatavalid
+	wire          mm_interconnect_0_hps_f2h_sdram0_data_write;                            // mm_interconnect_0:hps_f2h_sdram0_data_write -> hps:f2h_sdram0_WRITE
+	wire  [127:0] mm_interconnect_0_hps_f2h_sdram0_data_writedata;                        // mm_interconnect_0:hps_f2h_sdram0_data_writedata -> hps:f2h_sdram0_WRITEDATA
+	wire    [7:0] mm_interconnect_0_hps_f2h_sdram0_data_burstcount;                       // mm_interconnect_0:hps_f2h_sdram0_data_burstcount -> hps:f2h_sdram0_BURSTCOUNT
+	wire    [1:0] hps_h2f_lw_axi_master_awburst;                                          // hps:h2f_lw_AWBURST -> mm_interconnect_1:hps_h2f_lw_axi_master_awburst
+	wire    [3:0] hps_h2f_lw_axi_master_arlen;                                            // hps:h2f_lw_ARLEN -> mm_interconnect_1:hps_h2f_lw_axi_master_arlen
+	wire    [3:0] hps_h2f_lw_axi_master_wstrb;                                            // hps:h2f_lw_WSTRB -> mm_interconnect_1:hps_h2f_lw_axi_master_wstrb
+	wire          hps_h2f_lw_axi_master_wready;                                           // mm_interconnect_1:hps_h2f_lw_axi_master_wready -> hps:h2f_lw_WREADY
+	wire   [11:0] hps_h2f_lw_axi_master_rid;                                              // mm_interconnect_1:hps_h2f_lw_axi_master_rid -> hps:h2f_lw_RID
+	wire          hps_h2f_lw_axi_master_rready;                                           // hps:h2f_lw_RREADY -> mm_interconnect_1:hps_h2f_lw_axi_master_rready
+	wire    [3:0] hps_h2f_lw_axi_master_awlen;                                            // hps:h2f_lw_AWLEN -> mm_interconnect_1:hps_h2f_lw_axi_master_awlen
+	wire   [11:0] hps_h2f_lw_axi_master_wid;                                              // hps:h2f_lw_WID -> mm_interconnect_1:hps_h2f_lw_axi_master_wid
+	wire    [3:0] hps_h2f_lw_axi_master_arcache;                                          // hps:h2f_lw_ARCACHE -> mm_interconnect_1:hps_h2f_lw_axi_master_arcache
+	wire          hps_h2f_lw_axi_master_wvalid;                                           // hps:h2f_lw_WVALID -> mm_interconnect_1:hps_h2f_lw_axi_master_wvalid
+	wire   [20:0] hps_h2f_lw_axi_master_araddr;                                           // hps:h2f_lw_ARADDR -> mm_interconnect_1:hps_h2f_lw_axi_master_araddr
+	wire    [2:0] hps_h2f_lw_axi_master_arprot;                                           // hps:h2f_lw_ARPROT -> mm_interconnect_1:hps_h2f_lw_axi_master_arprot
+	wire    [2:0] hps_h2f_lw_axi_master_awprot;                                           // hps:h2f_lw_AWPROT -> mm_interconnect_1:hps_h2f_lw_axi_master_awprot
+	wire   [31:0] hps_h2f_lw_axi_master_wdata;                                            // hps:h2f_lw_WDATA -> mm_interconnect_1:hps_h2f_lw_axi_master_wdata
+	wire          hps_h2f_lw_axi_master_arvalid;                                          // hps:h2f_lw_ARVALID -> mm_interconnect_1:hps_h2f_lw_axi_master_arvalid
+	wire    [3:0] hps_h2f_lw_axi_master_awcache;                                          // hps:h2f_lw_AWCACHE -> mm_interconnect_1:hps_h2f_lw_axi_master_awcache
+	wire   [11:0] hps_h2f_lw_axi_master_arid;                                             // hps:h2f_lw_ARID -> mm_interconnect_1:hps_h2f_lw_axi_master_arid
+	wire    [1:0] hps_h2f_lw_axi_master_arlock;                                           // hps:h2f_lw_ARLOCK -> mm_interconnect_1:hps_h2f_lw_axi_master_arlock
+	wire    [1:0] hps_h2f_lw_axi_master_awlock;                                           // hps:h2f_lw_AWLOCK -> mm_interconnect_1:hps_h2f_lw_axi_master_awlock
+	wire   [20:0] hps_h2f_lw_axi_master_awaddr;                                           // hps:h2f_lw_AWADDR -> mm_interconnect_1:hps_h2f_lw_axi_master_awaddr
+	wire    [1:0] hps_h2f_lw_axi_master_bresp;                                            // mm_interconnect_1:hps_h2f_lw_axi_master_bresp -> hps:h2f_lw_BRESP
+	wire          hps_h2f_lw_axi_master_arready;                                          // mm_interconnect_1:hps_h2f_lw_axi_master_arready -> hps:h2f_lw_ARREADY
+	wire   [31:0] hps_h2f_lw_axi_master_rdata;                                            // mm_interconnect_1:hps_h2f_lw_axi_master_rdata -> hps:h2f_lw_RDATA
+	wire          hps_h2f_lw_axi_master_awready;                                          // mm_interconnect_1:hps_h2f_lw_axi_master_awready -> hps:h2f_lw_AWREADY
+	wire    [1:0] hps_h2f_lw_axi_master_arburst;                                          // hps:h2f_lw_ARBURST -> mm_interconnect_1:hps_h2f_lw_axi_master_arburst
+	wire    [2:0] hps_h2f_lw_axi_master_arsize;                                           // hps:h2f_lw_ARSIZE -> mm_interconnect_1:hps_h2f_lw_axi_master_arsize
+	wire          hps_h2f_lw_axi_master_bready;                                           // hps:h2f_lw_BREADY -> mm_interconnect_1:hps_h2f_lw_axi_master_bready
+	wire          hps_h2f_lw_axi_master_rlast;                                            // mm_interconnect_1:hps_h2f_lw_axi_master_rlast -> hps:h2f_lw_RLAST
+	wire          hps_h2f_lw_axi_master_wlast;                                            // hps:h2f_lw_WLAST -> mm_interconnect_1:hps_h2f_lw_axi_master_wlast
+	wire    [1:0] hps_h2f_lw_axi_master_rresp;                                            // mm_interconnect_1:hps_h2f_lw_axi_master_rresp -> hps:h2f_lw_RRESP
+	wire   [11:0] hps_h2f_lw_axi_master_awid;                                             // hps:h2f_lw_AWID -> mm_interconnect_1:hps_h2f_lw_axi_master_awid
+	wire   [11:0] hps_h2f_lw_axi_master_bid;                                              // mm_interconnect_1:hps_h2f_lw_axi_master_bid -> hps:h2f_lw_BID
+	wire          hps_h2f_lw_axi_master_bvalid;                                           // mm_interconnect_1:hps_h2f_lw_axi_master_bvalid -> hps:h2f_lw_BVALID
+	wire    [2:0] hps_h2f_lw_axi_master_awsize;                                           // hps:h2f_lw_AWSIZE -> mm_interconnect_1:hps_h2f_lw_axi_master_awsize
+	wire          hps_h2f_lw_axi_master_awvalid;                                          // hps:h2f_lw_AWVALID -> mm_interconnect_1:hps_h2f_lw_axi_master_awvalid
+	wire          hps_h2f_lw_axi_master_rvalid;                                           // mm_interconnect_1:hps_h2f_lw_axi_master_rvalid -> hps:h2f_lw_RVALID
+	wire   [31:0] mm_interconnect_1_dma_price_dispatcher_csr_readdata;                    // dma_price_dispatcher:csr_readdata -> mm_interconnect_1:dma_price_dispatcher_CSR_readdata
+	wire    [2:0] mm_interconnect_1_dma_price_dispatcher_csr_address;                     // mm_interconnect_1:dma_price_dispatcher_CSR_address -> dma_price_dispatcher:csr_address
+	wire          mm_interconnect_1_dma_price_dispatcher_csr_read;                        // mm_interconnect_1:dma_price_dispatcher_CSR_read -> dma_price_dispatcher:csr_read
+	wire    [3:0] mm_interconnect_1_dma_price_dispatcher_csr_byteenable;                  // mm_interconnect_1:dma_price_dispatcher_CSR_byteenable -> dma_price_dispatcher:csr_byteenable
+	wire          mm_interconnect_1_dma_price_dispatcher_csr_write;                       // mm_interconnect_1:dma_price_dispatcher_CSR_write -> dma_price_dispatcher:csr_write
+	wire   [31:0] mm_interconnect_1_dma_price_dispatcher_csr_writedata;                   // mm_interconnect_1:dma_price_dispatcher_CSR_writedata -> dma_price_dispatcher:csr_writedata
+	wire   [31:0] mm_interconnect_1_dma_decision_dispatcher_csr_readdata;                 // dma_decision_dispatcher:csr_readdata -> mm_interconnect_1:dma_decision_dispatcher_CSR_readdata
+	wire    [2:0] mm_interconnect_1_dma_decision_dispatcher_csr_address;                  // mm_interconnect_1:dma_decision_dispatcher_CSR_address -> dma_decision_dispatcher:csr_address
+	wire          mm_interconnect_1_dma_decision_dispatcher_csr_read;                     // mm_interconnect_1:dma_decision_dispatcher_CSR_read -> dma_decision_dispatcher:csr_read
+	wire    [3:0] mm_interconnect_1_dma_decision_dispatcher_csr_byteenable;               // mm_interconnect_1:dma_decision_dispatcher_CSR_byteenable -> dma_decision_dispatcher:csr_byteenable
+	wire          mm_interconnect_1_dma_decision_dispatcher_csr_write;                    // mm_interconnect_1:dma_decision_dispatcher_CSR_write -> dma_decision_dispatcher:csr_write
+	wire   [31:0] mm_interconnect_1_dma_decision_dispatcher_csr_writedata;                // mm_interconnect_1:dma_decision_dispatcher_CSR_writedata -> dma_decision_dispatcher:csr_writedata
+	wire          mm_interconnect_1_dma_price_dispatcher_descriptor_slave_waitrequest;    // dma_price_dispatcher:descriptor_waitrequest -> mm_interconnect_1:dma_price_dispatcher_Descriptor_Slave_waitrequest
+	wire   [15:0] mm_interconnect_1_dma_price_dispatcher_descriptor_slave_byteenable;     // mm_interconnect_1:dma_price_dispatcher_Descriptor_Slave_byteenable -> dma_price_dispatcher:descriptor_byteenable
+	wire          mm_interconnect_1_dma_price_dispatcher_descriptor_slave_write;          // mm_interconnect_1:dma_price_dispatcher_Descriptor_Slave_write -> dma_price_dispatcher:descriptor_write
+	wire  [127:0] mm_interconnect_1_dma_price_dispatcher_descriptor_slave_writedata;      // mm_interconnect_1:dma_price_dispatcher_Descriptor_Slave_writedata -> dma_price_dispatcher:descriptor_writedata
+	wire          mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_waitrequest; // dma_decision_dispatcher:descriptor_waitrequest -> mm_interconnect_1:dma_decision_dispatcher_Descriptor_Slave_waitrequest
+	wire   [15:0] mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_byteenable;  // mm_interconnect_1:dma_decision_dispatcher_Descriptor_Slave_byteenable -> dma_decision_dispatcher:descriptor_byteenable
+	wire          mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_write;       // mm_interconnect_1:dma_decision_dispatcher_Descriptor_Slave_write -> dma_decision_dispatcher:descriptor_write
+	wire  [127:0] mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_writedata;   // mm_interconnect_1:dma_decision_dispatcher_Descriptor_Slave_writedata -> dma_decision_dispatcher:descriptor_writedata
+	wire   [31:0] mm_interconnect_1_dma_decision_dispatcher_response_slave_readdata;      // dma_decision_dispatcher:mm_response_readdata -> mm_interconnect_1:dma_decision_dispatcher_Response_Slave_readdata
+	wire          mm_interconnect_1_dma_decision_dispatcher_response_slave_waitrequest;   // dma_decision_dispatcher:mm_response_waitrequest -> mm_interconnect_1:dma_decision_dispatcher_Response_Slave_waitrequest
+	wire    [0:0] mm_interconnect_1_dma_decision_dispatcher_response_slave_address;       // mm_interconnect_1:dma_decision_dispatcher_Response_Slave_address -> dma_decision_dispatcher:mm_response_address
+	wire          mm_interconnect_1_dma_decision_dispatcher_response_slave_read;          // mm_interconnect_1:dma_decision_dispatcher_Response_Slave_read -> dma_decision_dispatcher:mm_response_read
+	wire    [3:0] mm_interconnect_1_dma_decision_dispatcher_response_slave_byteenable;    // mm_interconnect_1:dma_decision_dispatcher_Response_Slave_byteenable -> dma_decision_dispatcher:mm_response_byteenable
+	wire   [31:0] mm_interconnect_1_trading_stream_mmio_0_avs_readdata;                   // trading_stream_mmio_0:avs_readdata -> mm_interconnect_1:trading_stream_mmio_0_avs_readdata
+	wire          mm_interconnect_1_trading_stream_mmio_0_avs_waitrequest;                // trading_stream_mmio_0:avs_waitrequest -> mm_interconnect_1:trading_stream_mmio_0_avs_waitrequest
+	wire    [2:0] mm_interconnect_1_trading_stream_mmio_0_avs_address;                    // mm_interconnect_1:trading_stream_mmio_0_avs_address -> trading_stream_mmio_0:avs_address
+	wire          mm_interconnect_1_trading_stream_mmio_0_avs_read;                       // mm_interconnect_1:trading_stream_mmio_0_avs_read -> trading_stream_mmio_0:avs_read
+	wire          mm_interconnect_1_trading_stream_mmio_0_avs_write;                      // mm_interconnect_1:trading_stream_mmio_0_avs_write -> trading_stream_mmio_0:avs_write
+	wire   [31:0] mm_interconnect_1_trading_stream_mmio_0_avs_writedata;                  // mm_interconnect_1:trading_stream_mmio_0_avs_writedata -> trading_stream_mmio_0:avs_writedata
+	wire          mm_interconnect_1_price_pio_s1_chipselect;                              // mm_interconnect_1:price_pio_s1_chipselect -> price_pio:chipselect
+	wire   [31:0] mm_interconnect_1_price_pio_s1_readdata;                                // price_pio:readdata -> mm_interconnect_1:price_pio_s1_readdata
+	wire    [1:0] mm_interconnect_1_price_pio_s1_address;                                 // mm_interconnect_1:price_pio_s1_address -> price_pio:address
+	wire          mm_interconnect_1_price_pio_s1_write;                                   // mm_interconnect_1:price_pio_s1_write -> price_pio:write_n
+	wire   [31:0] mm_interconnect_1_price_pio_s1_writedata;                               // mm_interconnect_1:price_pio_s1_writedata -> price_pio:writedata
+	wire   [31:0] mm_interconnect_1_decision_pio_s1_readdata;                             // decision_pio:readdata -> mm_interconnect_1:decision_pio_s1_readdata
+	wire    [1:0] mm_interconnect_1_decision_pio_s1_address;                              // mm_interconnect_1:decision_pio_s1_address -> decision_pio:address
+	wire          mm_interconnect_1_control_pio_s1_chipselect;                            // mm_interconnect_1:control_pio_s1_chipselect -> control_pio:chipselect
+	wire   [31:0] mm_interconnect_1_control_pio_s1_readdata;                              // control_pio:readdata -> mm_interconnect_1:control_pio_s1_readdata
+	wire    [1:0] mm_interconnect_1_control_pio_s1_address;                               // mm_interconnect_1:control_pio_s1_address -> control_pio:address
+	wire          mm_interconnect_1_control_pio_s1_write;                                 // mm_interconnect_1:control_pio_s1_write -> control_pio:write_n
+	wire   [31:0] mm_interconnect_1_control_pio_s1_writedata;                             // mm_interconnect_1:control_pio_s1_writedata -> control_pio:writedata
+	wire   [31:0] mm_interconnect_1_status_pio_s1_readdata;                               // status_pio:readdata -> mm_interconnect_1:status_pio_s1_readdata
+	wire    [1:0] mm_interconnect_1_status_pio_s1_address;                                // mm_interconnect_1:status_pio_s1_address -> status_pio:address
+	wire   [31:0] mm_interconnect_1_cycles_pio_s1_readdata;                               // cycles_pio:readdata -> mm_interconnect_1:cycles_pio_s1_readdata
+	wire    [1:0] mm_interconnect_1_cycles_pio_s1_address;                                // mm_interconnect_1:cycles_pio_s1_address -> cycles_pio:address
+	wire   [31:0] hps_f2h_irq0_irq;                                                       // irq_mapper:sender_irq -> hps:f2h_irq_p0
+	wire   [31:0] hps_f2h_irq1_irq;                                                       // irq_mapper_001:sender_irq -> hps:f2h_irq_p1
+	wire          rst_controller_reset_out_reset;                                         // rst_controller:reset_out -> [control_pio:reset_n, cycles_pio:reset_n, decision_pio:reset_n, dma_decision_dispatcher:reset, dma_decision_writer:reset, dma_price_dispatcher:reset, dma_price_reader:reset, mm_interconnect_0:dma_price_reader_Clock_reset_reset_bridge_in_reset_reset, mm_interconnect_1:dma_price_dispatcher_clock_reset_reset_bridge_in_reset_reset, price_pio:reset_n, status_pio:reset_n, trading_8lane_stream_adapter_0:reset_n, trading_stream_mmio_0:reset_n]
+	wire          rst_controller_001_reset_out_reset;                                     // rst_controller_001:reset_out -> [mm_interconnect_0:hps_f2h_sdram0_data_translator_reset_reset_bridge_in_reset_reset, mm_interconnect_1:hps_h2f_lw_axi_master_agent_clk_reset_reset_bridge_in_reset_reset]
+	wire          hps_h2f_reset_reset;                                                    // hps:h2f_rst_n -> rst_controller_001:reset_in0
 
 	hft_hps_system_control_pio control_pio (
 		.clk        (config_clk_clk),                              //                 clk.clk
 		.reset_n    (~rst_controller_reset_out_reset),             //               reset.reset_n
-		.address    (mm_interconnect_0_control_pio_s1_address),    //                  s1.address
-		.write_n    (~mm_interconnect_0_control_pio_s1_write),     //                    .write_n
-		.writedata  (mm_interconnect_0_control_pio_s1_writedata),  //                    .writedata
-		.chipselect (mm_interconnect_0_control_pio_s1_chipselect), //                    .chipselect
-		.readdata   (mm_interconnect_0_control_pio_s1_readdata),   //                    .readdata
+		.address    (mm_interconnect_1_control_pio_s1_address),    //                  s1.address
+		.write_n    (~mm_interconnect_1_control_pio_s1_write),     //                    .write_n
+		.writedata  (mm_interconnect_1_control_pio_s1_writedata),  //                    .writedata
+		.chipselect (mm_interconnect_1_control_pio_s1_chipselect), //                    .chipselect
+		.readdata   (mm_interconnect_1_control_pio_s1_readdata),   //                    .readdata
 		.out_port   (control_export_export)                        // external_connection.export
+	);
+
+	hft_hps_system_cycles_pio cycles_pio (
+		.clk      (config_clk_clk),                           //                 clk.clk
+		.reset_n  (~rst_controller_reset_out_reset),          //               reset.reset_n
+		.address  (mm_interconnect_1_cycles_pio_s1_address),  //                  s1.address
+		.readdata (mm_interconnect_1_cycles_pio_s1_readdata), //                    .readdata
+		.in_port  (cycles_export_export)                      // external_connection.export
 	);
 
 	hft_hps_system_decision_pio decision_pio (
 		.clk      (config_clk_clk),                             //                 clk.clk
 		.reset_n  (~rst_controller_reset_out_reset),            //               reset.reset_n
-		.address  (mm_interconnect_0_decision_pio_s1_address),  //                  s1.address
-		.readdata (mm_interconnect_0_decision_pio_s1_readdata), //                    .readdata
+		.address  (mm_interconnect_1_decision_pio_s1_address),  //                  s1.address
+		.readdata (mm_interconnect_1_decision_pio_s1_readdata), //                    .readdata
 		.in_port  (decision_export_export)                      // external_connection.export
+	);
+
+	dispatcher #(
+		.MODE                        (2),
+		.RESPONSE_PORT               (0),
+		.DESCRIPTOR_INTERFACE        (0),
+		.DESCRIPTOR_FIFO_DEPTH       (128),
+		.ENHANCED_FEATURES           (0),
+		.DESCRIPTOR_WIDTH            (128),
+		.DESCRIPTOR_BYTEENABLE_WIDTH (16)
+	) dma_decision_dispatcher (
+		.clk                     (config_clk_clk),                                                                                                                                                                                                                                                        //                clock.clk
+		.reset                   (rst_controller_reset_out_reset),                                                                                                                                                                                                                                        //          clock_reset.reset
+		.csr_writedata           (mm_interconnect_1_dma_decision_dispatcher_csr_writedata),                                                                                                                                                                                                               //                  CSR.writedata
+		.csr_write               (mm_interconnect_1_dma_decision_dispatcher_csr_write),                                                                                                                                                                                                                   //                     .write
+		.csr_byteenable          (mm_interconnect_1_dma_decision_dispatcher_csr_byteenable),                                                                                                                                                                                                              //                     .byteenable
+		.csr_readdata            (mm_interconnect_1_dma_decision_dispatcher_csr_readdata),                                                                                                                                                                                                                //                     .readdata
+		.csr_read                (mm_interconnect_1_dma_decision_dispatcher_csr_read),                                                                                                                                                                                                                    //                     .read
+		.csr_address             (mm_interconnect_1_dma_decision_dispatcher_csr_address),                                                                                                                                                                                                                 //                     .address
+		.descriptor_write        (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_write),                                                                                                                                                                                                      //     Descriptor_Slave.write
+		.descriptor_waitrequest  (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_waitrequest),                                                                                                                                                                                                //                     .waitrequest
+		.descriptor_writedata    (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_writedata),                                                                                                                                                                                                  //                     .writedata
+		.descriptor_byteenable   (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_byteenable),                                                                                                                                                                                                 //                     .byteenable
+		.mm_response_waitrequest (mm_interconnect_1_dma_decision_dispatcher_response_slave_waitrequest),                                                                                                                                                                                                  //       Response_Slave.waitrequest
+		.mm_response_byteenable  (mm_interconnect_1_dma_decision_dispatcher_response_slave_byteenable),                                                                                                                                                                                                   //                     .byteenable
+		.mm_response_address     (mm_interconnect_1_dma_decision_dispatcher_response_slave_address),                                                                                                                                                                                                      //                     .address
+		.mm_response_readdata    (mm_interconnect_1_dma_decision_dispatcher_response_slave_readdata),                                                                                                                                                                                                     //                     .readdata
+		.mm_response_read        (mm_interconnect_1_dma_decision_dispatcher_response_slave_read),                                                                                                                                                                                                         //                     .read
+		.src_write_master_data   (dma_decision_dispatcher_write_command_source_data),                                                                                                                                                                                                                     // Write_Command_Source.data
+		.src_write_master_valid  (dma_decision_dispatcher_write_command_source_valid),                                                                                                                                                                                                                    //                     .valid
+		.src_write_master_ready  (dma_decision_dispatcher_write_command_source_ready),                                                                                                                                                                                                                    //                     .ready
+		.snk_write_master_data   (dma_decision_writer_response_source_data),                                                                                                                                                                                                                              //  Write_Response_Sink.data
+		.snk_write_master_valid  (dma_decision_writer_response_source_valid),                                                                                                                                                                                                                             //                     .valid
+		.snk_write_master_ready  (dma_decision_writer_response_source_ready),                                                                                                                                                                                                                             //                     .ready
+		.csr_irq                 (),                                                                                                                                                                                                                                                                      //              csr_irq.irq
+		.src_response_data       (),                                                                                                                                                                                                                                                                      //          (terminated)
+		.src_response_valid      (),                                                                                                                                                                                                                                                                      //          (terminated)
+		.src_response_ready      (1'b0),                                                                                                                                                                                                                                                                  //          (terminated)
+		.snk_descriptor_data     (128'b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000),                                                                                                                                 //          (terminated)
+		.snk_descriptor_valid    (1'b0),                                                                                                                                                                                                                                                                  //          (terminated)
+		.snk_descriptor_ready    (),                                                                                                                                                                                                                                                                      //          (terminated)
+		.src_read_master_data    (),                                                                                                                                                                                                                                                                      //          (terminated)
+		.src_read_master_valid   (),                                                                                                                                                                                                                                                                      //          (terminated)
+		.src_read_master_ready   (1'b0),                                                                                                                                                                                                                                                                  //          (terminated)
+		.snk_read_master_data    (256'b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000), //          (terminated)
+		.snk_read_master_valid   (1'b0),                                                                                                                                                                                                                                                                  //          (terminated)
+		.snk_read_master_ready   ()                                                                                                                                                                                                                                                                       //          (terminated)
+	);
+
+	write_master #(
+		.DATA_WIDTH                     (128),
+		.LENGTH_WIDTH                   (32),
+		.FIFO_DEPTH                     (64),
+		.STRIDE_ENABLE                  (0),
+		.BURST_ENABLE                   (1),
+		.PACKET_ENABLE                  (0),
+		.ERROR_ENABLE                   (0),
+		.ERROR_WIDTH                    (8),
+		.BYTE_ENABLE_WIDTH              (16),
+		.BYTE_ENABLE_WIDTH_LOG2         (4),
+		.ADDRESS_WIDTH                  (32),
+		.FIFO_DEPTH_LOG2                (6),
+		.SYMBOL_WIDTH                   (8),
+		.NUMBER_OF_SYMBOLS              (16),
+		.NUMBER_OF_SYMBOLS_LOG2         (4),
+		.MAX_BURST_COUNT_WIDTH          (5),
+		.UNALIGNED_ACCESSES_ENABLE      (0),
+		.ONLY_FULL_ACCESS_ENABLE        (1),
+		.BURST_WRAPPING_SUPPORT         (0),
+		.PROGRAMMABLE_BURST_ENABLE      (0),
+		.MAX_BURST_COUNT                (16),
+		.FIFO_SPEED_OPTIMIZATION        (1),
+		.STRIDE_WIDTH                   (1),
+		.ACTUAL_BYTES_TRANSFERRED_WIDTH (32)
+	) dma_decision_writer (
+		.clk                (config_clk_clk),                                     //             Clock.clk
+		.reset              (rst_controller_reset_out_reset),                     //       Clock_reset.reset
+		.master_address     (dma_decision_writer_data_write_master_address),      // Data_Write_Master.address
+		.master_write       (dma_decision_writer_data_write_master_write),        //                  .write
+		.master_byteenable  (dma_decision_writer_data_write_master_byteenable),   //                  .byteenable
+		.master_writedata   (dma_decision_writer_data_write_master_writedata),    //                  .writedata
+		.master_waitrequest (dma_decision_writer_data_write_master_waitrequest),  //                  .waitrequest
+		.master_burstcount  (dma_decision_writer_data_write_master_burstcount),   //                  .burstcount
+		.snk_data           (trading_8lane_stream_adapter_0_source_data),         //         Data_Sink.data
+		.snk_valid          (trading_8lane_stream_adapter_0_source_valid),        //                  .valid
+		.snk_ready          (trading_8lane_stream_adapter_0_source_ready),        //                  .ready
+		.snk_command_data   (dma_decision_dispatcher_write_command_source_data),  //      Command_Sink.data
+		.snk_command_valid  (dma_decision_dispatcher_write_command_source_valid), //                  .valid
+		.snk_command_ready  (dma_decision_dispatcher_write_command_source_ready), //                  .ready
+		.src_response_data  (dma_decision_writer_response_source_data),           //   Response_Source.data
+		.src_response_valid (dma_decision_writer_response_source_valid),          //                  .valid
+		.src_response_ready (dma_decision_writer_response_source_ready),          //                  .ready
+		.snk_sop            (1'b0),                                               //       (terminated)
+		.snk_eop            (1'b0),                                               //       (terminated)
+		.snk_empty          (4'b0000),                                            //       (terminated)
+		.snk_error          (8'b00000000)                                         //       (terminated)
+	);
+
+	dispatcher #(
+		.MODE                        (1),
+		.RESPONSE_PORT               (2),
+		.DESCRIPTOR_INTERFACE        (0),
+		.DESCRIPTOR_FIFO_DEPTH       (128),
+		.ENHANCED_FEATURES           (0),
+		.DESCRIPTOR_WIDTH            (128),
+		.DESCRIPTOR_BYTEENABLE_WIDTH (16)
+	) dma_price_dispatcher (
+		.clk                     (config_clk_clk),                                                                                                                                                                                                                                                        //               clock.clk
+		.reset                   (rst_controller_reset_out_reset),                                                                                                                                                                                                                                        //         clock_reset.reset
+		.csr_writedata           (mm_interconnect_1_dma_price_dispatcher_csr_writedata),                                                                                                                                                                                                                  //                 CSR.writedata
+		.csr_write               (mm_interconnect_1_dma_price_dispatcher_csr_write),                                                                                                                                                                                                                      //                    .write
+		.csr_byteenable          (mm_interconnect_1_dma_price_dispatcher_csr_byteenable),                                                                                                                                                                                                                 //                    .byteenable
+		.csr_readdata            (mm_interconnect_1_dma_price_dispatcher_csr_readdata),                                                                                                                                                                                                                   //                    .readdata
+		.csr_read                (mm_interconnect_1_dma_price_dispatcher_csr_read),                                                                                                                                                                                                                       //                    .read
+		.csr_address             (mm_interconnect_1_dma_price_dispatcher_csr_address),                                                                                                                                                                                                                    //                    .address
+		.descriptor_write        (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_write),                                                                                                                                                                                                         //    Descriptor_Slave.write
+		.descriptor_waitrequest  (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_waitrequest),                                                                                                                                                                                                   //                    .waitrequest
+		.descriptor_writedata    (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_writedata),                                                                                                                                                                                                     //                    .writedata
+		.descriptor_byteenable   (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_byteenable),                                                                                                                                                                                                    //                    .byteenable
+		.src_read_master_data    (dma_price_dispatcher_read_command_source_data),                                                                                                                                                                                                                         // Read_Command_Source.data
+		.src_read_master_valid   (dma_price_dispatcher_read_command_source_valid),                                                                                                                                                                                                                        //                    .valid
+		.src_read_master_ready   (dma_price_dispatcher_read_command_source_ready),                                                                                                                                                                                                                        //                    .ready
+		.snk_read_master_data    (dma_price_reader_response_source_data),                                                                                                                                                                                                                                 //  Read_Response_Sink.data
+		.snk_read_master_valid   (dma_price_reader_response_source_valid),                                                                                                                                                                                                                                //                    .valid
+		.snk_read_master_ready   (dma_price_reader_response_source_ready),                                                                                                                                                                                                                                //                    .ready
+		.csr_irq                 (),                                                                                                                                                                                                                                                                      //             csr_irq.irq
+		.src_response_data       (),                                                                                                                                                                                                                                                                      //         (terminated)
+		.src_response_valid      (),                                                                                                                                                                                                                                                                      //         (terminated)
+		.src_response_ready      (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+		.snk_descriptor_data     (128'b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000),                                                                                                                                 //         (terminated)
+		.snk_descriptor_valid    (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+		.snk_descriptor_ready    (),                                                                                                                                                                                                                                                                      //         (terminated)
+		.mm_response_waitrequest (),                                                                                                                                                                                                                                                                      //         (terminated)
+		.mm_response_byteenable  (4'b0000),                                                                                                                                                                                                                                                               //         (terminated)
+		.mm_response_address     (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+		.mm_response_readdata    (),                                                                                                                                                                                                                                                                      //         (terminated)
+		.mm_response_read        (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+		.src_write_master_data   (),                                                                                                                                                                                                                                                                      //         (terminated)
+		.src_write_master_valid  (),                                                                                                                                                                                                                                                                      //         (terminated)
+		.src_write_master_ready  (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+		.snk_write_master_data   (256'b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000), //         (terminated)
+		.snk_write_master_valid  (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+		.snk_write_master_ready  ()                                                                                                                                                                                                                                                                       //         (terminated)
+	);
+
+	read_master #(
+		.DATA_WIDTH                (128),
+		.LENGTH_WIDTH              (32),
+		.FIFO_DEPTH                (64),
+		.STRIDE_ENABLE             (0),
+		.BURST_ENABLE              (1),
+		.PACKET_ENABLE             (0),
+		.ERROR_ENABLE              (0),
+		.ERROR_WIDTH               (8),
+		.CHANNEL_ENABLE            (0),
+		.CHANNEL_WIDTH             (8),
+		.BYTE_ENABLE_WIDTH         (16),
+		.BYTE_ENABLE_WIDTH_LOG2    (4),
+		.ADDRESS_WIDTH             (32),
+		.FIFO_DEPTH_LOG2           (6),
+		.SYMBOL_WIDTH              (8),
+		.NUMBER_OF_SYMBOLS         (16),
+		.NUMBER_OF_SYMBOLS_LOG2    (4),
+		.MAX_BURST_COUNT_WIDTH     (5),
+		.UNALIGNED_ACCESSES_ENABLE (0),
+		.ONLY_FULL_ACCESS_ENABLE   (1),
+		.BURST_WRAPPING_SUPPORT    (0),
+		.PROGRAMMABLE_BURST_ENABLE (0),
+		.MAX_BURST_COUNT           (16),
+		.FIFO_SPEED_OPTIMIZATION   (1),
+		.STRIDE_WIDTH              (1)
+	) dma_price_reader (
+		.clk                  (config_clk_clk),                                  //            Clock.clk
+		.reset                (rst_controller_reset_out_reset),                  //      Clock_reset.reset
+		.master_address       (dma_price_reader_data_read_master_address),       // Data_Read_Master.address
+		.master_read          (dma_price_reader_data_read_master_read),          //                 .read
+		.master_byteenable    (dma_price_reader_data_read_master_byteenable),    //                 .byteenable
+		.master_readdata      (dma_price_reader_data_read_master_readdata),      //                 .readdata
+		.master_waitrequest   (dma_price_reader_data_read_master_waitrequest),   //                 .waitrequest
+		.master_readdatavalid (dma_price_reader_data_read_master_readdatavalid), //                 .readdatavalid
+		.master_burstcount    (dma_price_reader_data_read_master_burstcount),    //                 .burstcount
+		.src_data             (dma_price_reader_data_source_data),               //      Data_Source.data
+		.src_valid            (dma_price_reader_data_source_valid),              //                 .valid
+		.src_ready            (dma_price_reader_data_source_ready),              //                 .ready
+		.snk_command_data     (dma_price_dispatcher_read_command_source_data),   //     Command_Sink.data
+		.snk_command_valid    (dma_price_dispatcher_read_command_source_valid),  //                 .valid
+		.snk_command_ready    (dma_price_dispatcher_read_command_source_ready),  //                 .ready
+		.src_response_data    (dma_price_reader_response_source_data),           //  Response_Source.data
+		.src_response_valid   (dma_price_reader_response_source_valid),          //                 .valid
+		.src_response_ready   (dma_price_reader_response_source_ready),          //                 .ready
+		.src_sop              (),                                                //      (terminated)
+		.src_eop              (),                                                //      (terminated)
+		.src_empty            (),                                                //      (terminated)
+		.src_error            (),                                                //      (terminated)
+		.src_channel          ()                                                 //      (terminated)
 	);
 
 	hft_hps_system_hps #(
 		.F2S_Width (0),
 		.S2F_Width (0)
 	) hps (
-		.mem_a                    (memory_mem_a),                        //            memory.mem_a
-		.mem_ba                   (memory_mem_ba),                       //                  .mem_ba
-		.mem_ck                   (memory_mem_ck),                       //                  .mem_ck
-		.mem_ck_n                 (memory_mem_ck_n),                     //                  .mem_ck_n
-		.mem_cke                  (memory_mem_cke),                      //                  .mem_cke
-		.mem_cs_n                 (memory_mem_cs_n),                     //                  .mem_cs_n
-		.mem_ras_n                (memory_mem_ras_n),                    //                  .mem_ras_n
-		.mem_cas_n                (memory_mem_cas_n),                    //                  .mem_cas_n
-		.mem_we_n                 (memory_mem_we_n),                     //                  .mem_we_n
-		.mem_reset_n              (memory_mem_reset_n),                  //                  .mem_reset_n
-		.mem_dq                   (memory_mem_dq),                       //                  .mem_dq
-		.mem_dqs                  (memory_mem_dqs),                      //                  .mem_dqs
-		.mem_dqs_n                (memory_mem_dqs_n),                    //                  .mem_dqs_n
-		.mem_odt                  (memory_mem_odt),                      //                  .mem_odt
-		.mem_dm                   (memory_mem_dm),                       //                  .mem_dm
-		.oct_rzqin                (memory_oct_rzqin),                    //                  .oct_rzqin
-		.hps_io_emac1_inst_TX_CLK (peripheral_hps_io_emac1_inst_TX_CLK), //            hps_io.hps_io_emac1_inst_TX_CLK
-		.hps_io_emac1_inst_TXD0   (peripheral_hps_io_emac1_inst_TXD0),   //                  .hps_io_emac1_inst_TXD0
-		.hps_io_emac1_inst_TXD1   (peripheral_hps_io_emac1_inst_TXD1),   //                  .hps_io_emac1_inst_TXD1
-		.hps_io_emac1_inst_TXD2   (peripheral_hps_io_emac1_inst_TXD2),   //                  .hps_io_emac1_inst_TXD2
-		.hps_io_emac1_inst_TXD3   (peripheral_hps_io_emac1_inst_TXD3),   //                  .hps_io_emac1_inst_TXD3
-		.hps_io_emac1_inst_RXD0   (peripheral_hps_io_emac1_inst_RXD0),   //                  .hps_io_emac1_inst_RXD0
-		.hps_io_emac1_inst_MDIO   (peripheral_hps_io_emac1_inst_MDIO),   //                  .hps_io_emac1_inst_MDIO
-		.hps_io_emac1_inst_MDC    (peripheral_hps_io_emac1_inst_MDC),    //                  .hps_io_emac1_inst_MDC
-		.hps_io_emac1_inst_RX_CTL (peripheral_hps_io_emac1_inst_RX_CTL), //                  .hps_io_emac1_inst_RX_CTL
-		.hps_io_emac1_inst_TX_CTL (peripheral_hps_io_emac1_inst_TX_CTL), //                  .hps_io_emac1_inst_TX_CTL
-		.hps_io_emac1_inst_RX_CLK (peripheral_hps_io_emac1_inst_RX_CLK), //                  .hps_io_emac1_inst_RX_CLK
-		.hps_io_emac1_inst_RXD1   (peripheral_hps_io_emac1_inst_RXD1),   //                  .hps_io_emac1_inst_RXD1
-		.hps_io_emac1_inst_RXD2   (peripheral_hps_io_emac1_inst_RXD2),   //                  .hps_io_emac1_inst_RXD2
-		.hps_io_emac1_inst_RXD3   (peripheral_hps_io_emac1_inst_RXD3),   //                  .hps_io_emac1_inst_RXD3
-		.hps_io_sdio_inst_CMD     (peripheral_hps_io_sdio_inst_CMD),     //                  .hps_io_sdio_inst_CMD
-		.hps_io_sdio_inst_D0      (peripheral_hps_io_sdio_inst_D0),      //                  .hps_io_sdio_inst_D0
-		.hps_io_sdio_inst_D1      (peripheral_hps_io_sdio_inst_D1),      //                  .hps_io_sdio_inst_D1
-		.hps_io_sdio_inst_CLK     (peripheral_hps_io_sdio_inst_CLK),     //                  .hps_io_sdio_inst_CLK
-		.hps_io_sdio_inst_D2      (peripheral_hps_io_sdio_inst_D2),      //                  .hps_io_sdio_inst_D2
-		.hps_io_sdio_inst_D3      (peripheral_hps_io_sdio_inst_D3),      //                  .hps_io_sdio_inst_D3
-		.hps_io_usb1_inst_D0      (peripheral_hps_io_usb1_inst_D0),      //                  .hps_io_usb1_inst_D0
-		.hps_io_usb1_inst_D1      (peripheral_hps_io_usb1_inst_D1),      //                  .hps_io_usb1_inst_D1
-		.hps_io_usb1_inst_D2      (peripheral_hps_io_usb1_inst_D2),      //                  .hps_io_usb1_inst_D2
-		.hps_io_usb1_inst_D3      (peripheral_hps_io_usb1_inst_D3),      //                  .hps_io_usb1_inst_D3
-		.hps_io_usb1_inst_D4      (peripheral_hps_io_usb1_inst_D4),      //                  .hps_io_usb1_inst_D4
-		.hps_io_usb1_inst_D5      (peripheral_hps_io_usb1_inst_D5),      //                  .hps_io_usb1_inst_D5
-		.hps_io_usb1_inst_D6      (peripheral_hps_io_usb1_inst_D6),      //                  .hps_io_usb1_inst_D6
-		.hps_io_usb1_inst_D7      (peripheral_hps_io_usb1_inst_D7),      //                  .hps_io_usb1_inst_D7
-		.hps_io_usb1_inst_CLK     (peripheral_hps_io_usb1_inst_CLK),     //                  .hps_io_usb1_inst_CLK
-		.hps_io_usb1_inst_STP     (peripheral_hps_io_usb1_inst_STP),     //                  .hps_io_usb1_inst_STP
-		.hps_io_usb1_inst_DIR     (peripheral_hps_io_usb1_inst_DIR),     //                  .hps_io_usb1_inst_DIR
-		.hps_io_usb1_inst_NXT     (peripheral_hps_io_usb1_inst_NXT),     //                  .hps_io_usb1_inst_NXT
-		.hps_io_uart0_inst_RX     (peripheral_hps_io_uart0_inst_RX),     //                  .hps_io_uart0_inst_RX
-		.hps_io_uart0_inst_TX     (peripheral_hps_io_uart0_inst_TX),     //                  .hps_io_uart0_inst_TX
-		.hps_io_i2c0_inst_SDA     (peripheral_hps_io_i2c0_inst_SDA),     //                  .hps_io_i2c0_inst_SDA
-		.hps_io_i2c0_inst_SCL     (peripheral_hps_io_i2c0_inst_SCL),     //                  .hps_io_i2c0_inst_SCL
-		.hps_io_gpio_inst_GPIO53  (peripheral_hps_io_gpio_inst_GPIO53),  //                  .hps_io_gpio_inst_GPIO53
-		.h2f_rst_n                (hps_h2f_reset_reset),                 //         h2f_reset.reset_n
-		.h2f_lw_axi_clk           (config_clk_clk),                      //  h2f_lw_axi_clock.clk
-		.h2f_lw_AWID              (hps_h2f_lw_axi_master_awid),          // h2f_lw_axi_master.awid
-		.h2f_lw_AWADDR            (hps_h2f_lw_axi_master_awaddr),        //                  .awaddr
-		.h2f_lw_AWLEN             (hps_h2f_lw_axi_master_awlen),         //                  .awlen
-		.h2f_lw_AWSIZE            (hps_h2f_lw_axi_master_awsize),        //                  .awsize
-		.h2f_lw_AWBURST           (hps_h2f_lw_axi_master_awburst),       //                  .awburst
-		.h2f_lw_AWLOCK            (hps_h2f_lw_axi_master_awlock),        //                  .awlock
-		.h2f_lw_AWCACHE           (hps_h2f_lw_axi_master_awcache),       //                  .awcache
-		.h2f_lw_AWPROT            (hps_h2f_lw_axi_master_awprot),        //                  .awprot
-		.h2f_lw_AWVALID           (hps_h2f_lw_axi_master_awvalid),       //                  .awvalid
-		.h2f_lw_AWREADY           (hps_h2f_lw_axi_master_awready),       //                  .awready
-		.h2f_lw_WID               (hps_h2f_lw_axi_master_wid),           //                  .wid
-		.h2f_lw_WDATA             (hps_h2f_lw_axi_master_wdata),         //                  .wdata
-		.h2f_lw_WSTRB             (hps_h2f_lw_axi_master_wstrb),         //                  .wstrb
-		.h2f_lw_WLAST             (hps_h2f_lw_axi_master_wlast),         //                  .wlast
-		.h2f_lw_WVALID            (hps_h2f_lw_axi_master_wvalid),        //                  .wvalid
-		.h2f_lw_WREADY            (hps_h2f_lw_axi_master_wready),        //                  .wready
-		.h2f_lw_BID               (hps_h2f_lw_axi_master_bid),           //                  .bid
-		.h2f_lw_BRESP             (hps_h2f_lw_axi_master_bresp),         //                  .bresp
-		.h2f_lw_BVALID            (hps_h2f_lw_axi_master_bvalid),        //                  .bvalid
-		.h2f_lw_BREADY            (hps_h2f_lw_axi_master_bready),        //                  .bready
-		.h2f_lw_ARID              (hps_h2f_lw_axi_master_arid),          //                  .arid
-		.h2f_lw_ARADDR            (hps_h2f_lw_axi_master_araddr),        //                  .araddr
-		.h2f_lw_ARLEN             (hps_h2f_lw_axi_master_arlen),         //                  .arlen
-		.h2f_lw_ARSIZE            (hps_h2f_lw_axi_master_arsize),        //                  .arsize
-		.h2f_lw_ARBURST           (hps_h2f_lw_axi_master_arburst),       //                  .arburst
-		.h2f_lw_ARLOCK            (hps_h2f_lw_axi_master_arlock),        //                  .arlock
-		.h2f_lw_ARCACHE           (hps_h2f_lw_axi_master_arcache),       //                  .arcache
-		.h2f_lw_ARPROT            (hps_h2f_lw_axi_master_arprot),        //                  .arprot
-		.h2f_lw_ARVALID           (hps_h2f_lw_axi_master_arvalid),       //                  .arvalid
-		.h2f_lw_ARREADY           (hps_h2f_lw_axi_master_arready),       //                  .arready
-		.h2f_lw_RID               (hps_h2f_lw_axi_master_rid),           //                  .rid
-		.h2f_lw_RDATA             (hps_h2f_lw_axi_master_rdata),         //                  .rdata
-		.h2f_lw_RRESP             (hps_h2f_lw_axi_master_rresp),         //                  .rresp
-		.h2f_lw_RLAST             (hps_h2f_lw_axi_master_rlast),         //                  .rlast
-		.h2f_lw_RVALID            (hps_h2f_lw_axi_master_rvalid),        //                  .rvalid
-		.h2f_lw_RREADY            (hps_h2f_lw_axi_master_rready),        //                  .rready
-		.f2h_irq_p0               (hps_f2h_irq0_irq),                    //          f2h_irq0.irq
-		.f2h_irq_p1               (hps_f2h_irq1_irq)                     //          f2h_irq1.irq
+		.mem_a                    (memory_mem_a),                                        //            memory.mem_a
+		.mem_ba                   (memory_mem_ba),                                       //                  .mem_ba
+		.mem_ck                   (memory_mem_ck),                                       //                  .mem_ck
+		.mem_ck_n                 (memory_mem_ck_n),                                     //                  .mem_ck_n
+		.mem_cke                  (memory_mem_cke),                                      //                  .mem_cke
+		.mem_cs_n                 (memory_mem_cs_n),                                     //                  .mem_cs_n
+		.mem_ras_n                (memory_mem_ras_n),                                    //                  .mem_ras_n
+		.mem_cas_n                (memory_mem_cas_n),                                    //                  .mem_cas_n
+		.mem_we_n                 (memory_mem_we_n),                                     //                  .mem_we_n
+		.mem_reset_n              (memory_mem_reset_n),                                  //                  .mem_reset_n
+		.mem_dq                   (memory_mem_dq),                                       //                  .mem_dq
+		.mem_dqs                  (memory_mem_dqs),                                      //                  .mem_dqs
+		.mem_dqs_n                (memory_mem_dqs_n),                                    //                  .mem_dqs_n
+		.mem_odt                  (memory_mem_odt),                                      //                  .mem_odt
+		.mem_dm                   (memory_mem_dm),                                       //                  .mem_dm
+		.oct_rzqin                (memory_oct_rzqin),                                    //                  .oct_rzqin
+		.hps_io_emac1_inst_TX_CLK (peripheral_hps_io_emac1_inst_TX_CLK),                 //            hps_io.hps_io_emac1_inst_TX_CLK
+		.hps_io_emac1_inst_TXD0   (peripheral_hps_io_emac1_inst_TXD0),                   //                  .hps_io_emac1_inst_TXD0
+		.hps_io_emac1_inst_TXD1   (peripheral_hps_io_emac1_inst_TXD1),                   //                  .hps_io_emac1_inst_TXD1
+		.hps_io_emac1_inst_TXD2   (peripheral_hps_io_emac1_inst_TXD2),                   //                  .hps_io_emac1_inst_TXD2
+		.hps_io_emac1_inst_TXD3   (peripheral_hps_io_emac1_inst_TXD3),                   //                  .hps_io_emac1_inst_TXD3
+		.hps_io_emac1_inst_RXD0   (peripheral_hps_io_emac1_inst_RXD0),                   //                  .hps_io_emac1_inst_RXD0
+		.hps_io_emac1_inst_MDIO   (peripheral_hps_io_emac1_inst_MDIO),                   //                  .hps_io_emac1_inst_MDIO
+		.hps_io_emac1_inst_MDC    (peripheral_hps_io_emac1_inst_MDC),                    //                  .hps_io_emac1_inst_MDC
+		.hps_io_emac1_inst_RX_CTL (peripheral_hps_io_emac1_inst_RX_CTL),                 //                  .hps_io_emac1_inst_RX_CTL
+		.hps_io_emac1_inst_TX_CTL (peripheral_hps_io_emac1_inst_TX_CTL),                 //                  .hps_io_emac1_inst_TX_CTL
+		.hps_io_emac1_inst_RX_CLK (peripheral_hps_io_emac1_inst_RX_CLK),                 //                  .hps_io_emac1_inst_RX_CLK
+		.hps_io_emac1_inst_RXD1   (peripheral_hps_io_emac1_inst_RXD1),                   //                  .hps_io_emac1_inst_RXD1
+		.hps_io_emac1_inst_RXD2   (peripheral_hps_io_emac1_inst_RXD2),                   //                  .hps_io_emac1_inst_RXD2
+		.hps_io_emac1_inst_RXD3   (peripheral_hps_io_emac1_inst_RXD3),                   //                  .hps_io_emac1_inst_RXD3
+		.hps_io_sdio_inst_CMD     (peripheral_hps_io_sdio_inst_CMD),                     //                  .hps_io_sdio_inst_CMD
+		.hps_io_sdio_inst_D0      (peripheral_hps_io_sdio_inst_D0),                      //                  .hps_io_sdio_inst_D0
+		.hps_io_sdio_inst_D1      (peripheral_hps_io_sdio_inst_D1),                      //                  .hps_io_sdio_inst_D1
+		.hps_io_sdio_inst_CLK     (peripheral_hps_io_sdio_inst_CLK),                     //                  .hps_io_sdio_inst_CLK
+		.hps_io_sdio_inst_D2      (peripheral_hps_io_sdio_inst_D2),                      //                  .hps_io_sdio_inst_D2
+		.hps_io_sdio_inst_D3      (peripheral_hps_io_sdio_inst_D3),                      //                  .hps_io_sdio_inst_D3
+		.hps_io_usb1_inst_D0      (peripheral_hps_io_usb1_inst_D0),                      //                  .hps_io_usb1_inst_D0
+		.hps_io_usb1_inst_D1      (peripheral_hps_io_usb1_inst_D1),                      //                  .hps_io_usb1_inst_D1
+		.hps_io_usb1_inst_D2      (peripheral_hps_io_usb1_inst_D2),                      //                  .hps_io_usb1_inst_D2
+		.hps_io_usb1_inst_D3      (peripheral_hps_io_usb1_inst_D3),                      //                  .hps_io_usb1_inst_D3
+		.hps_io_usb1_inst_D4      (peripheral_hps_io_usb1_inst_D4),                      //                  .hps_io_usb1_inst_D4
+		.hps_io_usb1_inst_D5      (peripheral_hps_io_usb1_inst_D5),                      //                  .hps_io_usb1_inst_D5
+		.hps_io_usb1_inst_D6      (peripheral_hps_io_usb1_inst_D6),                      //                  .hps_io_usb1_inst_D6
+		.hps_io_usb1_inst_D7      (peripheral_hps_io_usb1_inst_D7),                      //                  .hps_io_usb1_inst_D7
+		.hps_io_usb1_inst_CLK     (peripheral_hps_io_usb1_inst_CLK),                     //                  .hps_io_usb1_inst_CLK
+		.hps_io_usb1_inst_STP     (peripheral_hps_io_usb1_inst_STP),                     //                  .hps_io_usb1_inst_STP
+		.hps_io_usb1_inst_DIR     (peripheral_hps_io_usb1_inst_DIR),                     //                  .hps_io_usb1_inst_DIR
+		.hps_io_usb1_inst_NXT     (peripheral_hps_io_usb1_inst_NXT),                     //                  .hps_io_usb1_inst_NXT
+		.hps_io_uart0_inst_RX     (peripheral_hps_io_uart0_inst_RX),                     //                  .hps_io_uart0_inst_RX
+		.hps_io_uart0_inst_TX     (peripheral_hps_io_uart0_inst_TX),                     //                  .hps_io_uart0_inst_TX
+		.hps_io_i2c0_inst_SDA     (peripheral_hps_io_i2c0_inst_SDA),                     //                  .hps_io_i2c0_inst_SDA
+		.hps_io_i2c0_inst_SCL     (peripheral_hps_io_i2c0_inst_SCL),                     //                  .hps_io_i2c0_inst_SCL
+		.hps_io_gpio_inst_GPIO53  (peripheral_hps_io_gpio_inst_GPIO53),                  //                  .hps_io_gpio_inst_GPIO53
+		.h2f_rst_n                (hps_h2f_reset_reset),                                 //         h2f_reset.reset_n
+		.f2h_sdram0_clk           (config_clk_clk),                                      //  f2h_sdram0_clock.clk
+		.f2h_sdram0_ADDRESS       (mm_interconnect_0_hps_f2h_sdram0_data_address),       //   f2h_sdram0_data.address
+		.f2h_sdram0_BURSTCOUNT    (mm_interconnect_0_hps_f2h_sdram0_data_burstcount),    //                  .burstcount
+		.f2h_sdram0_WAITREQUEST   (mm_interconnect_0_hps_f2h_sdram0_data_waitrequest),   //                  .waitrequest
+		.f2h_sdram0_READDATA      (mm_interconnect_0_hps_f2h_sdram0_data_readdata),      //                  .readdata
+		.f2h_sdram0_READDATAVALID (mm_interconnect_0_hps_f2h_sdram0_data_readdatavalid), //                  .readdatavalid
+		.f2h_sdram0_READ          (mm_interconnect_0_hps_f2h_sdram0_data_read),          //                  .read
+		.f2h_sdram0_WRITEDATA     (mm_interconnect_0_hps_f2h_sdram0_data_writedata),     //                  .writedata
+		.f2h_sdram0_BYTEENABLE    (mm_interconnect_0_hps_f2h_sdram0_data_byteenable),    //                  .byteenable
+		.f2h_sdram0_WRITE         (mm_interconnect_0_hps_f2h_sdram0_data_write),         //                  .write
+		.h2f_lw_axi_clk           (config_clk_clk),                                      //  h2f_lw_axi_clock.clk
+		.h2f_lw_AWID              (hps_h2f_lw_axi_master_awid),                          // h2f_lw_axi_master.awid
+		.h2f_lw_AWADDR            (hps_h2f_lw_axi_master_awaddr),                        //                  .awaddr
+		.h2f_lw_AWLEN             (hps_h2f_lw_axi_master_awlen),                         //                  .awlen
+		.h2f_lw_AWSIZE            (hps_h2f_lw_axi_master_awsize),                        //                  .awsize
+		.h2f_lw_AWBURST           (hps_h2f_lw_axi_master_awburst),                       //                  .awburst
+		.h2f_lw_AWLOCK            (hps_h2f_lw_axi_master_awlock),                        //                  .awlock
+		.h2f_lw_AWCACHE           (hps_h2f_lw_axi_master_awcache),                       //                  .awcache
+		.h2f_lw_AWPROT            (hps_h2f_lw_axi_master_awprot),                        //                  .awprot
+		.h2f_lw_AWVALID           (hps_h2f_lw_axi_master_awvalid),                       //                  .awvalid
+		.h2f_lw_AWREADY           (hps_h2f_lw_axi_master_awready),                       //                  .awready
+		.h2f_lw_WID               (hps_h2f_lw_axi_master_wid),                           //                  .wid
+		.h2f_lw_WDATA             (hps_h2f_lw_axi_master_wdata),                         //                  .wdata
+		.h2f_lw_WSTRB             (hps_h2f_lw_axi_master_wstrb),                         //                  .wstrb
+		.h2f_lw_WLAST             (hps_h2f_lw_axi_master_wlast),                         //                  .wlast
+		.h2f_lw_WVALID            (hps_h2f_lw_axi_master_wvalid),                        //                  .wvalid
+		.h2f_lw_WREADY            (hps_h2f_lw_axi_master_wready),                        //                  .wready
+		.h2f_lw_BID               (hps_h2f_lw_axi_master_bid),                           //                  .bid
+		.h2f_lw_BRESP             (hps_h2f_lw_axi_master_bresp),                         //                  .bresp
+		.h2f_lw_BVALID            (hps_h2f_lw_axi_master_bvalid),                        //                  .bvalid
+		.h2f_lw_BREADY            (hps_h2f_lw_axi_master_bready),                        //                  .bready
+		.h2f_lw_ARID              (hps_h2f_lw_axi_master_arid),                          //                  .arid
+		.h2f_lw_ARADDR            (hps_h2f_lw_axi_master_araddr),                        //                  .araddr
+		.h2f_lw_ARLEN             (hps_h2f_lw_axi_master_arlen),                         //                  .arlen
+		.h2f_lw_ARSIZE            (hps_h2f_lw_axi_master_arsize),                        //                  .arsize
+		.h2f_lw_ARBURST           (hps_h2f_lw_axi_master_arburst),                       //                  .arburst
+		.h2f_lw_ARLOCK            (hps_h2f_lw_axi_master_arlock),                        //                  .arlock
+		.h2f_lw_ARCACHE           (hps_h2f_lw_axi_master_arcache),                       //                  .arcache
+		.h2f_lw_ARPROT            (hps_h2f_lw_axi_master_arprot),                        //                  .arprot
+		.h2f_lw_ARVALID           (hps_h2f_lw_axi_master_arvalid),                       //                  .arvalid
+		.h2f_lw_ARREADY           (hps_h2f_lw_axi_master_arready),                       //                  .arready
+		.h2f_lw_RID               (hps_h2f_lw_axi_master_rid),                           //                  .rid
+		.h2f_lw_RDATA             (hps_h2f_lw_axi_master_rdata),                         //                  .rdata
+		.h2f_lw_RRESP             (hps_h2f_lw_axi_master_rresp),                         //                  .rresp
+		.h2f_lw_RLAST             (hps_h2f_lw_axi_master_rlast),                         //                  .rlast
+		.h2f_lw_RVALID            (hps_h2f_lw_axi_master_rvalid),                        //                  .rvalid
+		.h2f_lw_RREADY            (hps_h2f_lw_axi_master_rready),                        //                  .rready
+		.f2h_irq_p0               (hps_f2h_irq0_irq),                                    //          f2h_irq0.irq
+		.f2h_irq_p1               (hps_f2h_irq1_irq)                                     //          f2h_irq1.irq
 	);
 
 	hft_hps_system_price_pio price_pio (
 		.clk        (config_clk_clk),                            //                 clk.clk
 		.reset_n    (~rst_controller_reset_out_reset),           //               reset.reset_n
-		.address    (mm_interconnect_0_price_pio_s1_address),    //                  s1.address
-		.write_n    (~mm_interconnect_0_price_pio_s1_write),     //                    .write_n
-		.writedata  (mm_interconnect_0_price_pio_s1_writedata),  //                    .writedata
-		.chipselect (mm_interconnect_0_price_pio_s1_chipselect), //                    .chipselect
-		.readdata   (mm_interconnect_0_price_pio_s1_readdata),   //                    .readdata
+		.address    (mm_interconnect_1_price_pio_s1_address),    //                  s1.address
+		.write_n    (~mm_interconnect_1_price_pio_s1_write),     //                    .write_n
+		.writedata  (mm_interconnect_1_price_pio_s1_writedata),  //                    .writedata
+		.chipselect (mm_interconnect_1_price_pio_s1_chipselect), //                    .chipselect
+		.readdata   (mm_interconnect_1_price_pio_s1_readdata),   //                    .readdata
 		.out_port   (price_export_export)                        // external_connection.export
 	);
 
 	hft_hps_system_status_pio status_pio (
 		.clk      (config_clk_clk),                           //                 clk.clk
 		.reset_n  (~rst_controller_reset_out_reset),          //               reset.reset_n
-		.address  (mm_interconnect_0_status_pio_s1_address),  //                  s1.address
-		.readdata (mm_interconnect_0_status_pio_s1_readdata), //                    .readdata
+		.address  (mm_interconnect_1_status_pio_s1_address),  //                  s1.address
+		.readdata (mm_interconnect_1_status_pio_s1_readdata), //                    .readdata
 		.in_port  (status_export_export)                      // external_connection.export
 	);
 
+	trading_8lane_stream_adapter trading_8lane_stream_adapter_0 (
+		.clk          (config_clk_clk),                              //  clock.clk
+		.reset_n      (~rst_controller_reset_out_reset),             //  reset.reset_n
+		.sink_data    (dma_price_reader_data_source_data),           //   sink.data
+		.sink_valid   (dma_price_reader_data_source_valid),          //       .valid
+		.sink_ready   (dma_price_reader_data_source_ready),          //       .ready
+		.source_data  (trading_8lane_stream_adapter_0_source_data),  // source.data
+		.source_valid (trading_8lane_stream_adapter_0_source_valid), //       .valid
+		.source_ready (trading_8lane_stream_adapter_0_source_ready)  //       .ready
+	);
+
+	trading_stream_mmio trading_stream_mmio_0 (
+		.clk             (config_clk_clk),                                          //   clk.clk
+		.reset_n         (~rst_controller_reset_out_reset),                         // reset.reset_n
+		.avs_address     (mm_interconnect_1_trading_stream_mmio_0_avs_address),     //   avs.address
+		.avs_read        (mm_interconnect_1_trading_stream_mmio_0_avs_read),        //      .read
+		.avs_write       (mm_interconnect_1_trading_stream_mmio_0_avs_write),       //      .write
+		.avs_writedata   (mm_interconnect_1_trading_stream_mmio_0_avs_writedata),   //      .writedata
+		.avs_readdata    (mm_interconnect_1_trading_stream_mmio_0_avs_readdata),    //      .readdata
+		.avs_waitrequest (mm_interconnect_1_trading_stream_mmio_0_avs_waitrequest)  //      .waitrequest
+	);
+
 	hft_hps_system_mm_interconnect_0 mm_interconnect_0 (
-		.hps_h2f_lw_axi_master_awid                                        (hps_h2f_lw_axi_master_awid),                  //                                       hps_h2f_lw_axi_master.awid
-		.hps_h2f_lw_axi_master_awaddr                                      (hps_h2f_lw_axi_master_awaddr),                //                                                            .awaddr
-		.hps_h2f_lw_axi_master_awlen                                       (hps_h2f_lw_axi_master_awlen),                 //                                                            .awlen
-		.hps_h2f_lw_axi_master_awsize                                      (hps_h2f_lw_axi_master_awsize),                //                                                            .awsize
-		.hps_h2f_lw_axi_master_awburst                                     (hps_h2f_lw_axi_master_awburst),               //                                                            .awburst
-		.hps_h2f_lw_axi_master_awlock                                      (hps_h2f_lw_axi_master_awlock),                //                                                            .awlock
-		.hps_h2f_lw_axi_master_awcache                                     (hps_h2f_lw_axi_master_awcache),               //                                                            .awcache
-		.hps_h2f_lw_axi_master_awprot                                      (hps_h2f_lw_axi_master_awprot),                //                                                            .awprot
-		.hps_h2f_lw_axi_master_awvalid                                     (hps_h2f_lw_axi_master_awvalid),               //                                                            .awvalid
-		.hps_h2f_lw_axi_master_awready                                     (hps_h2f_lw_axi_master_awready),               //                                                            .awready
-		.hps_h2f_lw_axi_master_wid                                         (hps_h2f_lw_axi_master_wid),                   //                                                            .wid
-		.hps_h2f_lw_axi_master_wdata                                       (hps_h2f_lw_axi_master_wdata),                 //                                                            .wdata
-		.hps_h2f_lw_axi_master_wstrb                                       (hps_h2f_lw_axi_master_wstrb),                 //                                                            .wstrb
-		.hps_h2f_lw_axi_master_wlast                                       (hps_h2f_lw_axi_master_wlast),                 //                                                            .wlast
-		.hps_h2f_lw_axi_master_wvalid                                      (hps_h2f_lw_axi_master_wvalid),                //                                                            .wvalid
-		.hps_h2f_lw_axi_master_wready                                      (hps_h2f_lw_axi_master_wready),                //                                                            .wready
-		.hps_h2f_lw_axi_master_bid                                         (hps_h2f_lw_axi_master_bid),                   //                                                            .bid
-		.hps_h2f_lw_axi_master_bresp                                       (hps_h2f_lw_axi_master_bresp),                 //                                                            .bresp
-		.hps_h2f_lw_axi_master_bvalid                                      (hps_h2f_lw_axi_master_bvalid),                //                                                            .bvalid
-		.hps_h2f_lw_axi_master_bready                                      (hps_h2f_lw_axi_master_bready),                //                                                            .bready
-		.hps_h2f_lw_axi_master_arid                                        (hps_h2f_lw_axi_master_arid),                  //                                                            .arid
-		.hps_h2f_lw_axi_master_araddr                                      (hps_h2f_lw_axi_master_araddr),                //                                                            .araddr
-		.hps_h2f_lw_axi_master_arlen                                       (hps_h2f_lw_axi_master_arlen),                 //                                                            .arlen
-		.hps_h2f_lw_axi_master_arsize                                      (hps_h2f_lw_axi_master_arsize),                //                                                            .arsize
-		.hps_h2f_lw_axi_master_arburst                                     (hps_h2f_lw_axi_master_arburst),               //                                                            .arburst
-		.hps_h2f_lw_axi_master_arlock                                      (hps_h2f_lw_axi_master_arlock),                //                                                            .arlock
-		.hps_h2f_lw_axi_master_arcache                                     (hps_h2f_lw_axi_master_arcache),               //                                                            .arcache
-		.hps_h2f_lw_axi_master_arprot                                      (hps_h2f_lw_axi_master_arprot),                //                                                            .arprot
-		.hps_h2f_lw_axi_master_arvalid                                     (hps_h2f_lw_axi_master_arvalid),               //                                                            .arvalid
-		.hps_h2f_lw_axi_master_arready                                     (hps_h2f_lw_axi_master_arready),               //                                                            .arready
-		.hps_h2f_lw_axi_master_rid                                         (hps_h2f_lw_axi_master_rid),                   //                                                            .rid
-		.hps_h2f_lw_axi_master_rdata                                       (hps_h2f_lw_axi_master_rdata),                 //                                                            .rdata
-		.hps_h2f_lw_axi_master_rresp                                       (hps_h2f_lw_axi_master_rresp),                 //                                                            .rresp
-		.hps_h2f_lw_axi_master_rlast                                       (hps_h2f_lw_axi_master_rlast),                 //                                                            .rlast
-		.hps_h2f_lw_axi_master_rvalid                                      (hps_h2f_lw_axi_master_rvalid),                //                                                            .rvalid
-		.hps_h2f_lw_axi_master_rready                                      (hps_h2f_lw_axi_master_rready),                //                                                            .rready
-		.config_clk_out_clk_clk                                            (config_clk_clk),                              //                                          config_clk_out_clk.clk
-		.hps_h2f_lw_axi_master_agent_clk_reset_reset_bridge_in_reset_reset (rst_controller_001_reset_out_reset),          // hps_h2f_lw_axi_master_agent_clk_reset_reset_bridge_in_reset.reset
-		.price_pio_reset_reset_bridge_in_reset_reset                       (rst_controller_reset_out_reset),              //                       price_pio_reset_reset_bridge_in_reset.reset
-		.control_pio_s1_address                                            (mm_interconnect_0_control_pio_s1_address),    //                                              control_pio_s1.address
-		.control_pio_s1_write                                              (mm_interconnect_0_control_pio_s1_write),      //                                                            .write
-		.control_pio_s1_readdata                                           (mm_interconnect_0_control_pio_s1_readdata),   //                                                            .readdata
-		.control_pio_s1_writedata                                          (mm_interconnect_0_control_pio_s1_writedata),  //                                                            .writedata
-		.control_pio_s1_chipselect                                         (mm_interconnect_0_control_pio_s1_chipselect), //                                                            .chipselect
-		.decision_pio_s1_address                                           (mm_interconnect_0_decision_pio_s1_address),   //                                             decision_pio_s1.address
-		.decision_pio_s1_readdata                                          (mm_interconnect_0_decision_pio_s1_readdata),  //                                                            .readdata
-		.price_pio_s1_address                                              (mm_interconnect_0_price_pio_s1_address),      //                                                price_pio_s1.address
-		.price_pio_s1_write                                                (mm_interconnect_0_price_pio_s1_write),        //                                                            .write
-		.price_pio_s1_readdata                                             (mm_interconnect_0_price_pio_s1_readdata),     //                                                            .readdata
-		.price_pio_s1_writedata                                            (mm_interconnect_0_price_pio_s1_writedata),    //                                                            .writedata
-		.price_pio_s1_chipselect                                           (mm_interconnect_0_price_pio_s1_chipselect),   //                                                            .chipselect
-		.status_pio_s1_address                                             (mm_interconnect_0_status_pio_s1_address),     //                                               status_pio_s1.address
-		.status_pio_s1_readdata                                            (mm_interconnect_0_status_pio_s1_readdata)     //                                                            .readdata
+		.config_clk_out_clk_clk                                           (config_clk_clk),                                      //                                         config_clk_out_clk.clk
+		.dma_price_reader_Clock_reset_reset_bridge_in_reset_reset         (rst_controller_reset_out_reset),                      //         dma_price_reader_Clock_reset_reset_bridge_in_reset.reset
+		.hps_f2h_sdram0_data_translator_reset_reset_bridge_in_reset_reset (rst_controller_001_reset_out_reset),                  // hps_f2h_sdram0_data_translator_reset_reset_bridge_in_reset.reset
+		.dma_decision_writer_Data_Write_Master_address                    (dma_decision_writer_data_write_master_address),       //                      dma_decision_writer_Data_Write_Master.address
+		.dma_decision_writer_Data_Write_Master_waitrequest                (dma_decision_writer_data_write_master_waitrequest),   //                                                           .waitrequest
+		.dma_decision_writer_Data_Write_Master_burstcount                 (dma_decision_writer_data_write_master_burstcount),    //                                                           .burstcount
+		.dma_decision_writer_Data_Write_Master_byteenable                 (dma_decision_writer_data_write_master_byteenable),    //                                                           .byteenable
+		.dma_decision_writer_Data_Write_Master_write                      (dma_decision_writer_data_write_master_write),         //                                                           .write
+		.dma_decision_writer_Data_Write_Master_writedata                  (dma_decision_writer_data_write_master_writedata),     //                                                           .writedata
+		.dma_price_reader_Data_Read_Master_address                        (dma_price_reader_data_read_master_address),           //                          dma_price_reader_Data_Read_Master.address
+		.dma_price_reader_Data_Read_Master_waitrequest                    (dma_price_reader_data_read_master_waitrequest),       //                                                           .waitrequest
+		.dma_price_reader_Data_Read_Master_burstcount                     (dma_price_reader_data_read_master_burstcount),        //                                                           .burstcount
+		.dma_price_reader_Data_Read_Master_byteenable                     (dma_price_reader_data_read_master_byteenable),        //                                                           .byteenable
+		.dma_price_reader_Data_Read_Master_read                           (dma_price_reader_data_read_master_read),              //                                                           .read
+		.dma_price_reader_Data_Read_Master_readdata                       (dma_price_reader_data_read_master_readdata),          //                                                           .readdata
+		.dma_price_reader_Data_Read_Master_readdatavalid                  (dma_price_reader_data_read_master_readdatavalid),     //                                                           .readdatavalid
+		.hps_f2h_sdram0_data_address                                      (mm_interconnect_0_hps_f2h_sdram0_data_address),       //                                        hps_f2h_sdram0_data.address
+		.hps_f2h_sdram0_data_write                                        (mm_interconnect_0_hps_f2h_sdram0_data_write),         //                                                           .write
+		.hps_f2h_sdram0_data_read                                         (mm_interconnect_0_hps_f2h_sdram0_data_read),          //                                                           .read
+		.hps_f2h_sdram0_data_readdata                                     (mm_interconnect_0_hps_f2h_sdram0_data_readdata),      //                                                           .readdata
+		.hps_f2h_sdram0_data_writedata                                    (mm_interconnect_0_hps_f2h_sdram0_data_writedata),     //                                                           .writedata
+		.hps_f2h_sdram0_data_burstcount                                   (mm_interconnect_0_hps_f2h_sdram0_data_burstcount),    //                                                           .burstcount
+		.hps_f2h_sdram0_data_byteenable                                   (mm_interconnect_0_hps_f2h_sdram0_data_byteenable),    //                                                           .byteenable
+		.hps_f2h_sdram0_data_readdatavalid                                (mm_interconnect_0_hps_f2h_sdram0_data_readdatavalid), //                                                           .readdatavalid
+		.hps_f2h_sdram0_data_waitrequest                                  (mm_interconnect_0_hps_f2h_sdram0_data_waitrequest)    //                                                           .waitrequest
+	);
+
+	hft_hps_system_mm_interconnect_1 mm_interconnect_1 (
+		.hps_h2f_lw_axi_master_awid                                        (hps_h2f_lw_axi_master_awid),                                             //                                       hps_h2f_lw_axi_master.awid
+		.hps_h2f_lw_axi_master_awaddr                                      (hps_h2f_lw_axi_master_awaddr),                                           //                                                            .awaddr
+		.hps_h2f_lw_axi_master_awlen                                       (hps_h2f_lw_axi_master_awlen),                                            //                                                            .awlen
+		.hps_h2f_lw_axi_master_awsize                                      (hps_h2f_lw_axi_master_awsize),                                           //                                                            .awsize
+		.hps_h2f_lw_axi_master_awburst                                     (hps_h2f_lw_axi_master_awburst),                                          //                                                            .awburst
+		.hps_h2f_lw_axi_master_awlock                                      (hps_h2f_lw_axi_master_awlock),                                           //                                                            .awlock
+		.hps_h2f_lw_axi_master_awcache                                     (hps_h2f_lw_axi_master_awcache),                                          //                                                            .awcache
+		.hps_h2f_lw_axi_master_awprot                                      (hps_h2f_lw_axi_master_awprot),                                           //                                                            .awprot
+		.hps_h2f_lw_axi_master_awvalid                                     (hps_h2f_lw_axi_master_awvalid),                                          //                                                            .awvalid
+		.hps_h2f_lw_axi_master_awready                                     (hps_h2f_lw_axi_master_awready),                                          //                                                            .awready
+		.hps_h2f_lw_axi_master_wid                                         (hps_h2f_lw_axi_master_wid),                                              //                                                            .wid
+		.hps_h2f_lw_axi_master_wdata                                       (hps_h2f_lw_axi_master_wdata),                                            //                                                            .wdata
+		.hps_h2f_lw_axi_master_wstrb                                       (hps_h2f_lw_axi_master_wstrb),                                            //                                                            .wstrb
+		.hps_h2f_lw_axi_master_wlast                                       (hps_h2f_lw_axi_master_wlast),                                            //                                                            .wlast
+		.hps_h2f_lw_axi_master_wvalid                                      (hps_h2f_lw_axi_master_wvalid),                                           //                                                            .wvalid
+		.hps_h2f_lw_axi_master_wready                                      (hps_h2f_lw_axi_master_wready),                                           //                                                            .wready
+		.hps_h2f_lw_axi_master_bid                                         (hps_h2f_lw_axi_master_bid),                                              //                                                            .bid
+		.hps_h2f_lw_axi_master_bresp                                       (hps_h2f_lw_axi_master_bresp),                                            //                                                            .bresp
+		.hps_h2f_lw_axi_master_bvalid                                      (hps_h2f_lw_axi_master_bvalid),                                           //                                                            .bvalid
+		.hps_h2f_lw_axi_master_bready                                      (hps_h2f_lw_axi_master_bready),                                           //                                                            .bready
+		.hps_h2f_lw_axi_master_arid                                        (hps_h2f_lw_axi_master_arid),                                             //                                                            .arid
+		.hps_h2f_lw_axi_master_araddr                                      (hps_h2f_lw_axi_master_araddr),                                           //                                                            .araddr
+		.hps_h2f_lw_axi_master_arlen                                       (hps_h2f_lw_axi_master_arlen),                                            //                                                            .arlen
+		.hps_h2f_lw_axi_master_arsize                                      (hps_h2f_lw_axi_master_arsize),                                           //                                                            .arsize
+		.hps_h2f_lw_axi_master_arburst                                     (hps_h2f_lw_axi_master_arburst),                                          //                                                            .arburst
+		.hps_h2f_lw_axi_master_arlock                                      (hps_h2f_lw_axi_master_arlock),                                           //                                                            .arlock
+		.hps_h2f_lw_axi_master_arcache                                     (hps_h2f_lw_axi_master_arcache),                                          //                                                            .arcache
+		.hps_h2f_lw_axi_master_arprot                                      (hps_h2f_lw_axi_master_arprot),                                           //                                                            .arprot
+		.hps_h2f_lw_axi_master_arvalid                                     (hps_h2f_lw_axi_master_arvalid),                                          //                                                            .arvalid
+		.hps_h2f_lw_axi_master_arready                                     (hps_h2f_lw_axi_master_arready),                                          //                                                            .arready
+		.hps_h2f_lw_axi_master_rid                                         (hps_h2f_lw_axi_master_rid),                                              //                                                            .rid
+		.hps_h2f_lw_axi_master_rdata                                       (hps_h2f_lw_axi_master_rdata),                                            //                                                            .rdata
+		.hps_h2f_lw_axi_master_rresp                                       (hps_h2f_lw_axi_master_rresp),                                            //                                                            .rresp
+		.hps_h2f_lw_axi_master_rlast                                       (hps_h2f_lw_axi_master_rlast),                                            //                                                            .rlast
+		.hps_h2f_lw_axi_master_rvalid                                      (hps_h2f_lw_axi_master_rvalid),                                           //                                                            .rvalid
+		.hps_h2f_lw_axi_master_rready                                      (hps_h2f_lw_axi_master_rready),                                           //                                                            .rready
+		.config_clk_out_clk_clk                                            (config_clk_clk),                                                         //                                          config_clk_out_clk.clk
+		.dma_price_dispatcher_clock_reset_reset_bridge_in_reset_reset      (rst_controller_reset_out_reset),                                         //      dma_price_dispatcher_clock_reset_reset_bridge_in_reset.reset
+		.hps_h2f_lw_axi_master_agent_clk_reset_reset_bridge_in_reset_reset (rst_controller_001_reset_out_reset),                                     // hps_h2f_lw_axi_master_agent_clk_reset_reset_bridge_in_reset.reset
+		.control_pio_s1_address                                            (mm_interconnect_1_control_pio_s1_address),                               //                                              control_pio_s1.address
+		.control_pio_s1_write                                              (mm_interconnect_1_control_pio_s1_write),                                 //                                                            .write
+		.control_pio_s1_readdata                                           (mm_interconnect_1_control_pio_s1_readdata),                              //                                                            .readdata
+		.control_pio_s1_writedata                                          (mm_interconnect_1_control_pio_s1_writedata),                             //                                                            .writedata
+		.control_pio_s1_chipselect                                         (mm_interconnect_1_control_pio_s1_chipselect),                            //                                                            .chipselect
+		.cycles_pio_s1_address                                             (mm_interconnect_1_cycles_pio_s1_address),                                //                                               cycles_pio_s1.address
+		.cycles_pio_s1_readdata                                            (mm_interconnect_1_cycles_pio_s1_readdata),                               //                                                            .readdata
+		.decision_pio_s1_address                                           (mm_interconnect_1_decision_pio_s1_address),                              //                                             decision_pio_s1.address
+		.decision_pio_s1_readdata                                          (mm_interconnect_1_decision_pio_s1_readdata),                             //                                                            .readdata
+		.dma_decision_dispatcher_CSR_address                               (mm_interconnect_1_dma_decision_dispatcher_csr_address),                  //                                 dma_decision_dispatcher_CSR.address
+		.dma_decision_dispatcher_CSR_write                                 (mm_interconnect_1_dma_decision_dispatcher_csr_write),                    //                                                            .write
+		.dma_decision_dispatcher_CSR_read                                  (mm_interconnect_1_dma_decision_dispatcher_csr_read),                     //                                                            .read
+		.dma_decision_dispatcher_CSR_readdata                              (mm_interconnect_1_dma_decision_dispatcher_csr_readdata),                 //                                                            .readdata
+		.dma_decision_dispatcher_CSR_writedata                             (mm_interconnect_1_dma_decision_dispatcher_csr_writedata),                //                                                            .writedata
+		.dma_decision_dispatcher_CSR_byteenable                            (mm_interconnect_1_dma_decision_dispatcher_csr_byteenable),               //                                                            .byteenable
+		.dma_decision_dispatcher_Descriptor_Slave_write                    (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_write),       //                    dma_decision_dispatcher_Descriptor_Slave.write
+		.dma_decision_dispatcher_Descriptor_Slave_writedata                (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_writedata),   //                                                            .writedata
+		.dma_decision_dispatcher_Descriptor_Slave_byteenable               (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_byteenable),  //                                                            .byteenable
+		.dma_decision_dispatcher_Descriptor_Slave_waitrequest              (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_waitrequest), //                                                            .waitrequest
+		.dma_decision_dispatcher_Response_Slave_address                    (mm_interconnect_1_dma_decision_dispatcher_response_slave_address),       //                      dma_decision_dispatcher_Response_Slave.address
+		.dma_decision_dispatcher_Response_Slave_read                       (mm_interconnect_1_dma_decision_dispatcher_response_slave_read),          //                                                            .read
+		.dma_decision_dispatcher_Response_Slave_readdata                   (mm_interconnect_1_dma_decision_dispatcher_response_slave_readdata),      //                                                            .readdata
+		.dma_decision_dispatcher_Response_Slave_byteenable                 (mm_interconnect_1_dma_decision_dispatcher_response_slave_byteenable),    //                                                            .byteenable
+		.dma_decision_dispatcher_Response_Slave_waitrequest                (mm_interconnect_1_dma_decision_dispatcher_response_slave_waitrequest),   //                                                            .waitrequest
+		.dma_price_dispatcher_CSR_address                                  (mm_interconnect_1_dma_price_dispatcher_csr_address),                     //                                    dma_price_dispatcher_CSR.address
+		.dma_price_dispatcher_CSR_write                                    (mm_interconnect_1_dma_price_dispatcher_csr_write),                       //                                                            .write
+		.dma_price_dispatcher_CSR_read                                     (mm_interconnect_1_dma_price_dispatcher_csr_read),                        //                                                            .read
+		.dma_price_dispatcher_CSR_readdata                                 (mm_interconnect_1_dma_price_dispatcher_csr_readdata),                    //                                                            .readdata
+		.dma_price_dispatcher_CSR_writedata                                (mm_interconnect_1_dma_price_dispatcher_csr_writedata),                   //                                                            .writedata
+		.dma_price_dispatcher_CSR_byteenable                               (mm_interconnect_1_dma_price_dispatcher_csr_byteenable),                  //                                                            .byteenable
+		.dma_price_dispatcher_Descriptor_Slave_write                       (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_write),          //                       dma_price_dispatcher_Descriptor_Slave.write
+		.dma_price_dispatcher_Descriptor_Slave_writedata                   (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_writedata),      //                                                            .writedata
+		.dma_price_dispatcher_Descriptor_Slave_byteenable                  (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_byteenable),     //                                                            .byteenable
+		.dma_price_dispatcher_Descriptor_Slave_waitrequest                 (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_waitrequest),    //                                                            .waitrequest
+		.price_pio_s1_address                                              (mm_interconnect_1_price_pio_s1_address),                                 //                                                price_pio_s1.address
+		.price_pio_s1_write                                                (mm_interconnect_1_price_pio_s1_write),                                   //                                                            .write
+		.price_pio_s1_readdata                                             (mm_interconnect_1_price_pio_s1_readdata),                                //                                                            .readdata
+		.price_pio_s1_writedata                                            (mm_interconnect_1_price_pio_s1_writedata),                               //                                                            .writedata
+		.price_pio_s1_chipselect                                           (mm_interconnect_1_price_pio_s1_chipselect),                              //                                                            .chipselect
+		.status_pio_s1_address                                             (mm_interconnect_1_status_pio_s1_address),                                //                                               status_pio_s1.address
+		.status_pio_s1_readdata                                            (mm_interconnect_1_status_pio_s1_readdata),                               //                                                            .readdata
+		.trading_stream_mmio_0_avs_address                                 (mm_interconnect_1_trading_stream_mmio_0_avs_address),                    //                                   trading_stream_mmio_0_avs.address
+		.trading_stream_mmio_0_avs_write                                   (mm_interconnect_1_trading_stream_mmio_0_avs_write),                      //                                                            .write
+		.trading_stream_mmio_0_avs_read                                    (mm_interconnect_1_trading_stream_mmio_0_avs_read),                       //                                                            .read
+		.trading_stream_mmio_0_avs_readdata                                (mm_interconnect_1_trading_stream_mmio_0_avs_readdata),                   //                                                            .readdata
+		.trading_stream_mmio_0_avs_writedata                               (mm_interconnect_1_trading_stream_mmio_0_avs_writedata),                  //                                                            .writedata
+		.trading_stream_mmio_0_avs_waitrequest                             (mm_interconnect_1_trading_stream_mmio_0_avs_waitrequest)                 //                                                            .waitrequest
 	);
 
 	hft_hps_system_irq_mapper irq_mapper (

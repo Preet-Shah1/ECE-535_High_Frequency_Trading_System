@@ -1,0 +1,184 @@
+------------------------------------------------------------
+Timing Analyzer Summary
+------------------------------------------------------------
+
+Type  : Slow 1100mV 85C Model Setup 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 1.730
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Setup 'CLOCK_50'
+Slack : 8.127
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Hold 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.143
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Hold 'CLOCK_50'
+Slack : 0.234
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Recovery 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 3.375
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Recovery 'CLOCK_50'
+Slack : 13.944
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Removal 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.470
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Removal 'CLOCK_50'
+Slack : 0.998
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Minimum Pulse Width 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|pll_write_clk_dq_write_clk'
+Slack : 0.608
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Minimum Pulse Width 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.623
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Minimum Pulse Width 'CLOCK_50'
+Slack : 8.888
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Setup 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 1.727
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Setup 'CLOCK_50'
+Slack : 8.432
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Hold 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.162
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Hold 'CLOCK_50'
+Slack : 0.219
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Recovery 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 3.468
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Recovery 'CLOCK_50'
+Slack : 13.977
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Removal 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.460
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Removal 'CLOCK_50'
+Slack : 0.931
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Minimum Pulse Width 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|pll_write_clk_dq_write_clk'
+Slack : 0.613
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Minimum Pulse Width 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.630
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Minimum Pulse Width 'CLOCK_50'
+Slack : 8.923
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Setup 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 2.110
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Setup 'CLOCK_50'
+Slack : 11.817
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Hold 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.084
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Hold 'CLOCK_50'
+Slack : 0.137
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Recovery 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 3.727
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Recovery 'CLOCK_50'
+Slack : 16.634
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Removal 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.497
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Removal 'CLOCK_50'
+Slack : 0.596
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Minimum Pulse Width 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|pll_write_clk_dq_write_clk'
+Slack : 0.883
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Minimum Pulse Width 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.891
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Minimum Pulse Width 'CLOCK_50'
+Slack : 8.483
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Setup 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 2.110
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Setup 'CLOCK_50'
+Slack : 12.779
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Hold 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.077
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Hold 'CLOCK_50'
+Slack : 0.113
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Recovery 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 3.825
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Recovery 'CLOCK_50'
+Slack : 16.704
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Removal 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.473
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Removal 'CLOCK_50'
+Slack : 0.526
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Minimum Pulse Width 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|pll_write_clk_dq_write_clk'
+Slack : 0.887
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Minimum Pulse Width 'hft_hps_system:u_hps_system|hft_hps_system_hps:hps|hft_hps_system_hps_hps_io:hps_io|hft_hps_system_hps_hps_io_border:border|hps_sdram:hps_sdram_inst|hps_sdram_pll:pll|afi_clk_write_clk'
+Slack : 0.894
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Minimum Pulse Width 'CLOCK_50'
+Slack : 8.438
+TNS   : 0.000
+
+------------------------------------------------------------
+Info: see the "DDR report" for DDR timing results
+------------------------------------------------------------
+------------------------------------------------------------

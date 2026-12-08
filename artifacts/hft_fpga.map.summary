@@ -1,0 +1,17 @@
+Analysis & Synthesis Status : Successful - Mon Dec 07 18:27:36 2026
+Quartus Prime Version : 18.1.0 Build 625 09/12/2018 SJ Lite Edition
+Revision Name : hft_fpga
+Top-level Entity Name : hft_bridge_top
+Family : Cyclone V
+Logic utilization (in ALMs) : N/A
+Total registers : 11705
+Total pins : 117
+Total virtual pins : 0
+Total block memory bits : 42,880
+Total DSP Blocks : 0
+Total HSSI RX PCSs : 0
+Total HSSI PMA RX Deserializers : 0
+Total HSSI TX PCSs : 0
+Total HSSI PMA TX Serializers : 0
+Total PLLs : 0
+Total DLLs : 1

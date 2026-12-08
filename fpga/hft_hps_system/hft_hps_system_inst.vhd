@@ -2,6 +2,7 @@
 		port (
 			config_clk_clk                      : in    std_logic                     := 'X';             -- clk
 			control_export_export               : out   std_logic;                                        -- export
+			cycles_export_export                : in    std_logic_vector(31 downto 0) := (others => 'X'); -- export
 			decision_export_export              : in    std_logic_vector(1 downto 0)  := (others => 'X'); -- export
 			reset_n                             : in    std_logic                     := 'X';             -- reset_n
 			memory_mem_a                        : out   std_logic_vector(14 downto 0);                    -- mem_a
@@ -66,6 +67,7 @@
 		port map (
 			config_clk_clk                      => CONNECTED_TO_config_clk_clk,                      --      config_clk.clk
 			control_export_export               => CONNECTED_TO_control_export_export,               --  control_export.export
+			cycles_export_export                => CONNECTED_TO_cycles_export_export,                --   cycles_export.export
 			decision_export_export              => CONNECTED_TO_decision_export_export,              -- decision_export.export
 			reset_n                             => CONNECTED_TO_reset_n,                             --    global_reset.reset_n
 			memory_mem_a                        => CONNECTED_TO_memory_mem_a,                        --          memory.mem_a

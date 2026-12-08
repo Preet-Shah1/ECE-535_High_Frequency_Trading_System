@@ -1,0 +1,98 @@
+=== DISPATCHER INSTANTIATED PARAMETERS ===
+=== DESCRIPTOR BUFFER FILES ===
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v
+=== DESCRIPTOR BYTE ENABLE AND GO HANDLING ===
+fpga/hft_hps_system/synthesis/submodules/byte_enable_generator.v:452:  assign partial_lower_half_transfer = (byteenable_in[15:0] != 0);
+fpga/hft_hps_system/synthesis/submodules/byte_enable_generator.v:453:  assign full_lower_half_transfer = (byteenable_in[15:0] == 16'hFFFF);
+fpga/hft_hps_system/synthesis/submodules/byte_enable_generator.v:477:    .byteenable_in (byteenable_in[15:0]),
+fpga/hft_hps_system/synthesis/submodules/byte_enable_generator.v:479:    .byteenable_out (byteenable_out[15:0]),
+fpga/hft_hps_system/synthesis/submodules/byte_enable_generator.v:560:  assign partial_upper_half_transfer = (byteenable_in[15:8] != 0);
+fpga/hft_hps_system/synthesis/submodules/byte_enable_generator.v:561:  assign full_upper_half_transfer = (byteenable_in[15:8] == 8'hFF);
+fpga/hft_hps_system/synthesis/submodules/byte_enable_generator.v:593:    .byteenable_in (byteenable_in[15:8]),
+fpga/hft_hps_system/synthesis/submodules/byte_enable_generator.v:595:    .byteenable_out (byteenable_out[15:8]),
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:17:  can be written to individually and writing ot the descriptor 'go' bit
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:132:  wire go_bit;
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:297:  defparam the_read_command_FIFO.DATA_WIDTH = DATA_WIDTH;  // we are not actually going to use all these bits and byte lanes left unconnected at the output will get optimized away
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:319:  defparam the_write_command_FIFO.DATA_WIDTH = DATA_WIDTH;  // we are not actually going to use all these bits and byte lanes left unconnected at the output will get optimized away
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:339:      assign push_read_fifo = go_bit;
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:347:      assign push_write_fifo = go_bit;
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:365:      assign push_read_fifo = go_bit;
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:397:      assign push_write_fifo = go_bit;
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:407:  generate  // go bit is in a different location depending on the width of the slave port
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:410:      assign go_bit = (writedata[255] == 1) & (write == 1) & (byteenable[31] == 1) & (waitrequest == 0);
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v:414:      assign go_bit = (writedata[127] == 1) & (write == 1) & (byteenable[15] == 1) & (waitrequest == 0);
+fpga/hft_hps_system/synthesis/submodules/dispatcher.v:25:  registers the incoming byte lanes.  When the descriptor 'go' bit has been
+fpga/hft_hps_system/synthesis/submodules/dispatcher.v:82:  descriptor_byteenable,
+fpga/hft_hps_system/synthesis/submodules/dispatcher.v:160:  input [DESCRIPTOR_BYTEENABLE_WIDTH-1:0] descriptor_byteenable;
+fpga/hft_hps_system/synthesis/submodules/dispatcher.v:253:  wire [DESCRIPTOR_BYTEENABLE_WIDTH-1:0] descriptor_byteenable_int;
+fpga/hft_hps_system/synthesis/submodules/dispatcher.v:285:    .byteenable (descriptor_byteenable_int),
+fpga/hft_hps_system/synthesis/submodules/dispatcher.v:423:  assign descriptor_byteenable_int = (DESCRIPTOR_INTERFACE == 0) ? descriptor_byteenable : {DESCRIPTOR_BYTEENABLE_WIDTH{1'b1}};
+fpga/hft_hps_system/synthesis/submodules/read_signal_breakout.v:19:  no clue what format the descriptors are in except that the 'go' bit is written to.  This
+fpga/hft_hps_system/synthesis/submodules/response_block.v:104:  output wire [255:0] src_response_data;  // not going to use all these bits, the remainder will be grounded
+fpga/hft_hps_system/synthesis/submodules/write_signal_breakout.v:20:  no clue what format the descriptors are in except that the 'go' bit is written to.  This
+=== SDRAM TRANSLATOR INSTANCE ===
+297-		.USE_WRITERESPONSE              (0),
+298-		.AV_SYMBOLS_PER_WORD            (16),
+299-		.AV_ADDRESS_SYMBOLS             (0),
+300-		.AV_BURSTCOUNT_SYMBOLS          (0),
+301-		.AV_CONSTANT_BURST_BEHAVIOR     (0),
+302-		.UAV_CONSTANT_BURST_BEHAVIOR    (0),
+303-		.AV_REQUIRE_UNALIGNED_ADDRESSES (0),
+304-		.CHIPSELECT_THROUGH_READLATENCY (0),
+305-		.AV_READ_WAIT_CYCLES            (1),
+306-		.AV_WRITE_WAIT_CYCLES           (0),
+307-		.AV_SETUP_WAIT_CYCLES           (0),
+308-		.AV_DATA_HOLD_CYCLES            (0)
+309:	) hps_f2h_sdram0_data_translator (
+310-		.clk                    (config_clk_out_clk_clk),                                           //                      clk.clk
+311-		.reset                  (hps_f2h_sdram0_data_translator_reset_reset_bridge_in_reset_reset), //                    reset.reset
+312-		.uav_address            (hps_f2h_sdram0_data_agent_m0_address),                             // avalon_universal_slave_0.address
+313-		.uav_burstcount         (hps_f2h_sdram0_data_agent_m0_burstcount),                          //                         .burstcount
+314-		.uav_read               (hps_f2h_sdram0_data_agent_m0_read),                                //                         .read
+315-		.uav_write              (hps_f2h_sdram0_data_agent_m0_write),                               //                         .write
+316-		.uav_waitrequest        (hps_f2h_sdram0_data_agent_m0_waitrequest),                         //                         .waitrequest
+317-		.uav_readdatavalid      (hps_f2h_sdram0_data_agent_m0_readdatavalid),                       //                         .readdatavalid
+318-		.uav_byteenable         (hps_f2h_sdram0_data_agent_m0_byteenable),                          //                         .byteenable
+319-		.uav_readdata           (hps_f2h_sdram0_data_agent_m0_readdata),                            //                         .readdata
+320-		.uav_writedata          (hps_f2h_sdram0_data_agent_m0_writedata),                           //                         .writedata
+321-		.uav_lock               (hps_f2h_sdram0_data_agent_m0_lock),                                //                         .lock
+322-		.uav_debugaccess        (hps_f2h_sdram0_data_agent_m0_debugaccess),                         //                         .debugaccess
+323-		.av_address             (hps_f2h_sdram0_data_address),                                      //      avalon_anti_slave_0.address
+324-		.av_write               (hps_f2h_sdram0_data_write),                                        //                         .write
+325-		.av_read                (hps_f2h_sdram0_data_read),                                         //                         .read
+326-		.av_readdata            (hps_f2h_sdram0_data_readdata),                                     //                         .readdata
+327-		.av_writedata           (hps_f2h_sdram0_data_writedata),                                    //                         .writedata
+328-		.av_burstcount          (hps_f2h_sdram0_data_burstcount),                                   //                         .burstcount
+329-		.av_byteenable          (hps_f2h_sdram0_data_byteenable),                                   //                         .byteenable
+330-		.av_readdatavalid       (hps_f2h_sdram0_data_readdatavalid),                                //                         .readdatavalid
+331-		.av_waitrequest         (hps_f2h_sdram0_data_waitrequest),                                  //                         .waitrequest
+332-		.av_begintransfer       (),                                                                 //              (terminated)
+333-		.av_beginbursttransfer  (),                                                                 //              (terminated)
+334-		.av_writebyteenable     (),                                                                 //              (terminated)
+335-		.av_lock                (),                                                                 //              (terminated)
+336-		.av_chipselect          (),                                                                 //              (terminated)
+337-		.av_clken               (),                                                                 //              (terminated)
+338-		.uav_clken              (1'b0),                                                             //              (terminated)
+339-		.av_debugaccess         (),                                                                 //              (terminated)
+340-		.av_outputenable        (),                                                                 //              (terminated)
+341-		.uav_response           (),                                                                 //              (terminated)
+342-		.av_response            (2'b00),                                                            //              (terminated)
+343-		.uav_writeresponsevalid (),                                                                 //              (terminated)
+344-		.av_writeresponsevalid  (1'b0)                                                              //              (terminated)
+345-	);
+346-
+347-	altera_merlin_master_agent #(
+348-		.PKT_ORI_BURST_SIZE_H      (218),
+349-		.PKT_ORI_BURST_SIZE_L      (216),
+350-		.PKT_RESPONSE_STATUS_H     (215),
+351-		.PKT_RESPONSE_STATUS_L     (214),
+352-		.PKT_QOS_H                 (203),
+353-		.PKT_QOS_L                 (203),
+354-		.PKT_DATA_SIDEBAND_H       (201),
+=== SDRAM ADDRESS ADAPTATION ===
+fpga/hft_hps_system/synthesis/submodules/hft_hps_system_mm_interconnect_0.v:164:		.AV_ADDRESS_W                (32),
+fpga/hft_hps_system/synthesis/submodules/hft_hps_system_mm_interconnect_0.v:168:		.UAV_ADDRESS_W               (32),
+fpga/hft_hps_system/synthesis/submodules/hft_hps_system_mm_interconnect_0.v:224:		.AV_ADDRESS_W                (32),
+fpga/hft_hps_system/synthesis/submodules/hft_hps_system_mm_interconnect_0.v:228:		.UAV_ADDRESS_W               (32),
+fpga/hft_hps_system/synthesis/submodules/hft_hps_system_mm_interconnect_0.v:284:		.AV_ADDRESS_W                   (28),
+fpga/hft_hps_system/synthesis/submodules/hft_hps_system_mm_interconnect_0.v:290:		.UAV_ADDRESS_W                  (32),

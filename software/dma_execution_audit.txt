@@ -1,0 +1,288 @@
+=== DESCRIPTOR INTERFACE ===
+  end
+  endfunction
+
+  parameter MODE = 0;                           // 0 for MM->MM, 1 for MM->ST, 2 for ST->MM
+  parameter RESPONSE_PORT = 0;                  // 0 for MM, 1 for ST, 2 for Disabled  // normally disabled for all but ST->MM transfers
+  parameter DESCRIPTOR_FIFO_DEPTH = 128;        // 16-1024 in powers of 2
+  parameter ENHANCED_FEATURES = 1;              // 1 for Enabled, 0 for Disabled
+  parameter DESCRIPTOR_WIDTH = 256;             // 256 when enhanced mode is on, 128 for off (needs to be controlled by callback since it influences data width)
+  parameter DESCRIPTOR_BYTEENABLE_WIDTH = 32;   // 32 when enhanced mode is on, 16 for off (needs to be controlled by callback since it influences byte enable width)
+  parameter CSR_ADDRESS_WIDTH = 3;              // always 3 bits wide
+  parameter DESCRIPTOR_INTERFACE = 0;           // 0: Avalon MM Slave, 1:Avalon ST Source
+  localparam RESPONSE_FIFO_DEPTH = 2 * DESCRIPTOR_FIFO_DEPTH;
+  localparam DESCRIPTOR_FIFO_DEPTH_LOG2 = log2(DESCRIPTOR_FIFO_DEPTH);
+  localparam RESPONSE_FIFO_DEPTH_LOG2 = log2(RESPONSE_FIFO_DEPTH);
+
+
+  input clk;
+  input reset;
+
+  input [DESCRIPTOR_WIDTH-1:0] descriptor_writedata;
+  input [DESCRIPTOR_BYTEENABLE_WIDTH-1:0] descriptor_byteenable;
+  input descriptor_write;
+  output wire descriptor_waitrequest;
+  
+  input [DESCRIPTOR_WIDTH-1:0] snk_descriptor_data;
+  input snk_descriptor_valid;
+  output wire snk_descriptor_ready;
+
+  input [31:0] csr_writedata;
+  input [3:0] csr_byteenable;
+  input csr_write;
+  output wire [31:0] csr_readdata;
+  input csr_read;
+  input [CSR_ADDRESS_WIDTH-1:0] csr_address;
+  output wire csr_irq;
+
+  wire response_fifo_full;
+  wire response_fifo_empty;
+  wire [15:0] response_watermark;
+  wire [7:0] response_error;
+  wire response_early_termination;
+  wire [31:0] response_actual_bytes_transferred;
+
+  wire [DESCRIPTOR_WIDTH-1:0] descriptor_writedata_int;
+  wire [DESCRIPTOR_BYTEENABLE_WIDTH-1:0] descriptor_byteenable_int;
+  wire descriptor_write_int;
+  wire descriptor_waitrequest_int;
+  
+  /************************************************ REGISTERS *******************************************************/
+  always @ (posedge clk or posedge reset)
+  begin
+    if (reset)
+    begin
+      all_transfers_done <= 1;
+    end
+    else if (((done_strobe == 1) & (read_command_empty == 1) & (write_command_empty == 1)) | (sw_reset == 1))
+    begin
+      all_transfers_done <= 1;  // no more descriptors are buffered and the last transfer completed
+    end
+    else if ((read_command_empty == 0) | (write_command_empty == 0))
+    begin
+      all_transfers_done <= 0;  // at least one descriptor has been buffered, this will deassert two clock cycles after the first descriptor is written into the descriptor FIFO
+    end
+  end
+
+
+  /********************************************** END REGISTERS *****************************************************/
+
+
+  /******************************************* MODULE DECLERATIONS **************************************************/
+  // the descriptor buffers block instantiates the descriptor FIFOs and handshaking logic with the master command ports
+  descriptor_buffers the_descriptor_buffers (
+    .clk (clk),
+    .reset (reset),
+    .writedata (descriptor_writedata_int),
+    .write (descriptor_write_int),
+    .byteenable (descriptor_byteenable_int),
+    .waitrequest (descriptor_waitrequest_int),
+    .read_command_valid (read_command_valid),
+    .read_command_ready (read_command_ready),
+    .read_command_data (read_command_data),
+    .read_command_empty (read_command_empty),
+    .read_command_full (read_command_full),
+    .read_command_used (read_command_used),
+    .write_command_valid (write_command_valid),
+    .write_command_ready (write_command_ready),
+    .write_command_data (write_command_data),
+    .write_command_empty (write_command_empty),
+    .write_command_full (write_command_full),
+    .write_command_used (write_command_used),
+    .stop_issuing_commands (stop_issuing_commands),
+    .stop (stop),
+    .sw_reset (sw_reset),
+    .sequence_number (sequence_number),
+    .transfer_complete_IRQ_mask (transfer_complete_IRQ_mask),
+    .early_termination_IRQ_mask (early_termination_IRQ_mask),
+    .error_IRQ_mask (error_IRQ_mask)
+  );
+  defparam the_descriptor_buffers.MODE = MODE;
+  defparam the_descriptor_buffers.DATA_WIDTH = DESCRIPTOR_WIDTH;
+  defparam the_descriptor_buffers.BYTE_ENABLE_WIDTH = DESCRIPTOR_WIDTH/8;
+  defparam the_descriptor_buffers.FIFO_DEPTH = DESCRIPTOR_FIFO_DEPTH;
+  defparam the_descriptor_buffers.FIFO_DEPTH_LOG2 = DESCRIPTOR_FIFO_DEPTH_LOG2;
+
+
+
+
+
+  // Control and status registers (and interrupts when a host connects directly to this block)
+  csr_block the_csr_block (
+    .clk (clk),
+    .reset (reset),
+=== DESCRIPTOR WRITE LOGIC ===
+82:  descriptor_byteenable,
+160:  input [DESCRIPTOR_BYTEENABLE_WIDTH-1:0] descriptor_byteenable;
+252:  wire [DESCRIPTOR_WIDTH-1:0] descriptor_writedata_int;
+253:  wire [DESCRIPTOR_BYTEENABLE_WIDTH-1:0] descriptor_byteenable_int;
+254:  wire descriptor_write_int;
+283:    .writedata (descriptor_writedata_int),
+284:    .write (descriptor_write_int),
+285:    .byteenable (descriptor_byteenable_int),
+422:  assign descriptor_writedata_int = (DESCRIPTOR_INTERFACE == 0) ? descriptor_writedata : snk_descriptor_data;
+423:  assign descriptor_byteenable_int = (DESCRIPTOR_INTERFACE == 0) ? descriptor_byteenable : {DESCRIPTOR_BYTEENABLE_WIDTH{1'b1}};
+424:  assign descriptor_write_int = (DESCRIPTOR_INTERFACE == 0) ? descriptor_write : snk_descriptor_valid;
+=== SDRAM ADDRESS TRANSLATOR ===
+4-// will probably be lost.
+5-// 
+6-// Generated using ACDS version 18.1 625
+7-
+8-`timescale 1 ps / 1 ps
+9-module hft_hps_system_mm_interconnect_0 (
+10-		input  wire         config_clk_out_clk_clk,                                           //                                         config_clk_out_clk.clk
+11-		input  wire         dma_price_reader_Clock_reset_reset_bridge_in_reset_reset,         //         dma_price_reader_Clock_reset_reset_bridge_in_reset.reset
+12:		input  wire         hps_f2h_sdram0_data_translator_reset_reset_bridge_in_reset_reset, // hps_f2h_sdram0_data_translator_reset_reset_bridge_in_reset.reset
+13-		input  wire [31:0]  dma_decision_writer_Data_Write_Master_address,                    //                      dma_decision_writer_Data_Write_Master.address
+14-		output wire         dma_decision_writer_Data_Write_Master_waitrequest,                //                                                           .waitrequest
+15-		input  wire [4:0]   dma_decision_writer_Data_Write_Master_burstcount,                 //                                                           .burstcount
+16-		input  wire [15:0]  dma_decision_writer_Data_Write_Master_byteenable,                 //                                                           .byteenable
+17-		input  wire         dma_decision_writer_Data_Write_Master_write,                      //                                                           .write
+18-		input  wire [127:0] dma_decision_writer_Data_Write_Master_writedata,                  //                                                           .writedata
+19-		input  wire [31:0]  dma_price_reader_Data_Read_Master_address,                        //                          dma_price_reader_Data_Read_Master.address
+20-		output wire         dma_price_reader_Data_Read_Master_waitrequest,                    //                                                           .waitrequest
+21-		input  wire [4:0]   dma_price_reader_Data_Read_Master_burstcount,                     //                                                           .burstcount
+22-		input  wire [15:0]  dma_price_reader_Data_Read_Master_byteenable,                     //                                                           .byteenable
+23-		input  wire         dma_price_reader_Data_Read_Master_read,                           //                                                           .read
+24-		output wire [127:0] dma_price_reader_Data_Read_Master_readdata,                       //                                                           .readdata
+25-		output wire         dma_price_reader_Data_Read_Master_readdatavalid,                  //                                                           .readdatavalid
+26-		output wire [27:0]  hps_f2h_sdram0_data_address,                                      //                                        hps_f2h_sdram0_data.address
+27-		output wire         hps_f2h_sdram0_data_write,                                        //                                                           .write
+28-		output wire         hps_f2h_sdram0_data_read,                                         //                                                           .read
+29-		input  wire [127:0] hps_f2h_sdram0_data_readdata,                                     //                                                           .readdata
+30-		output wire [127:0] hps_f2h_sdram0_data_writedata,                                    //                                                           .writedata
+31-		output wire [7:0]   hps_f2h_sdram0_data_burstcount,                                   //                                                           .burstcount
+32-		output wire [15:0]  hps_f2h_sdram0_data_byteenable,                                   //                                                           .byteenable
+33-		input  wire         hps_f2h_sdram0_data_readdatavalid,                                //                                                           .readdatavalid
+34-		input  wire         hps_f2h_sdram0_data_waitrequest                                   //                                                           .waitrequest
+35-	);
+36-
+37-	wire          dma_price_reader_data_read_master_translator_avalon_universal_master_0_waitrequest;       // dma_price_reader_Data_Read_Master_agent:av_waitrequest -> dma_price_reader_Data_Read_Master_translator:uav_waitrequest
+38-	wire  [127:0] dma_price_reader_data_read_master_translator_avalon_universal_master_0_readdata;          // dma_price_reader_Data_Read_Master_agent:av_readdata -> dma_price_reader_Data_Read_Master_translator:uav_readdata
+39-	wire          dma_price_reader_data_read_master_translator_avalon_universal_master_0_debugaccess;       // dma_price_reader_Data_Read_Master_translator:uav_debugaccess -> dma_price_reader_Data_Read_Master_agent:av_debugaccess
+40-	wire   [31:0] dma_price_reader_data_read_master_translator_avalon_universal_master_0_address;           // dma_price_reader_Data_Read_Master_translator:uav_address -> dma_price_reader_Data_Read_Master_agent:av_address
+41-	wire          dma_price_reader_data_read_master_translator_avalon_universal_master_0_read;              // dma_price_reader_Data_Read_Master_translator:uav_read -> dma_price_reader_Data_Read_Master_agent:av_read
+42-	wire   [15:0] dma_price_reader_data_read_master_translator_avalon_universal_master_0_byteenable;        // dma_price_reader_Data_Read_Master_translator:uav_byteenable -> dma_price_reader_Data_Read_Master_agent:av_byteenable
+43-	wire          dma_price_reader_data_read_master_translator_avalon_universal_master_0_readdatavalid;     // dma_price_reader_Data_Read_Master_agent:av_readdatavalid -> dma_price_reader_Data_Read_Master_translator:uav_readdatavalid
+44-	wire          dma_price_reader_data_read_master_translator_avalon_universal_master_0_lock;              // dma_price_reader_Data_Read_Master_translator:uav_lock -> dma_price_reader_Data_Read_Master_agent:av_lock
+45-	wire          dma_price_reader_data_read_master_translator_avalon_universal_master_0_write;             // dma_price_reader_Data_Read_Master_translator:uav_write -> dma_price_reader_Data_Read_Master_agent:av_write
+46-	wire  [127:0] dma_price_reader_data_read_master_translator_avalon_universal_master_0_writedata;         // dma_price_reader_Data_Read_Master_translator:uav_writedata -> dma_price_reader_Data_Read_Master_agent:av_writedata
+47-	wire    [8:0] dma_price_reader_data_read_master_translator_avalon_universal_master_0_burstcount;        // dma_price_reader_Data_Read_Master_translator:uav_burstcount -> dma_price_reader_Data_Read_Master_agent:av_burstcount
+48-	wire          rsp_mux_src_valid;                                                                        // rsp_mux:src_valid -> dma_price_reader_Data_Read_Master_agent:rp_valid
+49-	wire  [218:0] rsp_mux_src_data;                                                                         // rsp_mux:src_data -> dma_price_reader_Data_Read_Master_agent:rp_data
+50-	wire          rsp_mux_src_ready;                                                                        // dma_price_reader_Data_Read_Master_agent:rp_ready -> rsp_mux:src_ready
+51-	wire    [1:0] rsp_mux_src_channel;                                                                      // rsp_mux:src_channel -> dma_price_reader_Data_Read_Master_agent:rp_channel
+52-	wire          rsp_mux_src_startofpacket;                                                                // rsp_mux:src_startofpacket -> dma_price_reader_Data_Read_Master_agent:rp_startofpacket
+53-	wire          rsp_mux_src_endofpacket;                                                                  // rsp_mux:src_endofpacket -> dma_price_reader_Data_Read_Master_agent:rp_endofpacket
+54-	wire          dma_decision_writer_data_write_master_translator_avalon_universal_master_0_waitrequest;   // dma_decision_writer_Data_Write_Master_agent:av_waitrequest -> dma_decision_writer_Data_Write_Master_translator:uav_waitrequest
+55-	wire  [127:0] dma_decision_writer_data_write_master_translator_avalon_universal_master_0_readdata;      // dma_decision_writer_Data_Write_Master_agent:av_readdata -> dma_decision_writer_Data_Write_Master_translator:uav_readdata
+56-	wire          dma_decision_writer_data_write_master_translator_avalon_universal_master_0_debugaccess;   // dma_decision_writer_Data_Write_Master_translator:uav_debugaccess -> dma_decision_writer_Data_Write_Master_agent:av_debugaccess
+57-	wire   [31:0] dma_decision_writer_data_write_master_translator_avalon_universal_master_0_address;       // dma_decision_writer_Data_Write_Master_translator:uav_address -> dma_decision_writer_Data_Write_Master_agent:av_address
+58-	wire          dma_decision_writer_data_write_master_translator_avalon_universal_master_0_read;          // dma_decision_writer_Data_Write_Master_translator:uav_read -> dma_decision_writer_Data_Write_Master_agent:av_read
+59-	wire   [15:0] dma_decision_writer_data_write_master_translator_avalon_universal_master_0_byteenable;    // dma_decision_writer_Data_Write_Master_translator:uav_byteenable -> dma_decision_writer_Data_Write_Master_agent:av_byteenable
+60-	wire          dma_decision_writer_data_write_master_translator_avalon_universal_master_0_readdatavalid; // dma_decision_writer_Data_Write_Master_agent:av_readdatavalid -> dma_decision_writer_Data_Write_Master_translator:uav_readdatavalid
+61-	wire          dma_decision_writer_data_write_master_translator_avalon_universal_master_0_lock;          // dma_decision_writer_Data_Write_Master_translator:uav_lock -> dma_decision_writer_Data_Write_Master_agent:av_lock
+62-	wire          dma_decision_writer_data_write_master_translator_avalon_universal_master_0_write;         // dma_decision_writer_Data_Write_Master_translator:uav_write -> dma_decision_writer_Data_Write_Master_agent:av_write
+63-	wire  [127:0] dma_decision_writer_data_write_master_translator_avalon_universal_master_0_writedata;     // dma_decision_writer_Data_Write_Master_translator:uav_writedata -> dma_decision_writer_Data_Write_Master_agent:av_writedata
+64-	wire    [8:0] dma_decision_writer_data_write_master_translator_avalon_universal_master_0_burstcount;    // dma_decision_writer_Data_Write_Master_translator:uav_burstcount -> dma_decision_writer_Data_Write_Master_agent:av_burstcount
+65-	wire          rsp_mux_001_src_valid;                                                                    // rsp_mux_001:src_valid -> dma_decision_writer_Data_Write_Master_agent:rp_valid
+66-	wire  [218:0] rsp_mux_001_src_data;                                                                     // rsp_mux_001:src_data -> dma_decision_writer_Data_Write_Master_agent:rp_data
+67-	wire          rsp_mux_001_src_ready;                                                                    // dma_decision_writer_Data_Write_Master_agent:rp_ready -> rsp_mux_001:src_ready
+68-	wire    [1:0] rsp_mux_001_src_channel;                                                                  // rsp_mux_001:src_channel -> dma_decision_writer_Data_Write_Master_agent:rp_channel
+69-	wire          rsp_mux_001_src_startofpacket;                                                            // rsp_mux_001:src_startofpacket -> dma_decision_writer_Data_Write_Master_agent:rp_startofpacket
+70-	wire          rsp_mux_001_src_endofpacket;                                                              // rsp_mux_001:src_endofpacket -> dma_decision_writer_Data_Write_Master_agent:rp_endofpacket
+71:	wire  [127:0] hps_f2h_sdram0_data_agent_m0_readdata;                                                    // hps_f2h_sdram0_data_translator:uav_readdata -> hps_f2h_sdram0_data_agent:m0_readdata
+72:	wire          hps_f2h_sdram0_data_agent_m0_waitrequest;                                                 // hps_f2h_sdram0_data_translator:uav_waitrequest -> hps_f2h_sdram0_data_agent:m0_waitrequest
+73:	wire          hps_f2h_sdram0_data_agent_m0_debugaccess;                                                 // hps_f2h_sdram0_data_agent:m0_debugaccess -> hps_f2h_sdram0_data_translator:uav_debugaccess
+74:	wire   [31:0] hps_f2h_sdram0_data_agent_m0_address;                                                     // hps_f2h_sdram0_data_agent:m0_address -> hps_f2h_sdram0_data_translator:uav_address
+75:	wire   [15:0] hps_f2h_sdram0_data_agent_m0_byteenable;                                                  // hps_f2h_sdram0_data_agent:m0_byteenable -> hps_f2h_sdram0_data_translator:uav_byteenable
+76:	wire          hps_f2h_sdram0_data_agent_m0_read;                                                        // hps_f2h_sdram0_data_agent:m0_read -> hps_f2h_sdram0_data_translator:uav_read
+77:	wire          hps_f2h_sdram0_data_agent_m0_readdatavalid;                                               // hps_f2h_sdram0_data_translator:uav_readdatavalid -> hps_f2h_sdram0_data_agent:m0_readdatavalid
+78:	wire          hps_f2h_sdram0_data_agent_m0_lock;                                                        // hps_f2h_sdram0_data_agent:m0_lock -> hps_f2h_sdram0_data_translator:uav_lock
+79:	wire  [127:0] hps_f2h_sdram0_data_agent_m0_writedata;                                                   // hps_f2h_sdram0_data_agent:m0_writedata -> hps_f2h_sdram0_data_translator:uav_writedata
+80:	wire          hps_f2h_sdram0_data_agent_m0_write;                                                       // hps_f2h_sdram0_data_agent:m0_write -> hps_f2h_sdram0_data_translator:uav_write
+81:	wire   [11:0] hps_f2h_sdram0_data_agent_m0_burstcount;                                                  // hps_f2h_sdram0_data_agent:m0_burstcount -> hps_f2h_sdram0_data_translator:uav_burstcount
+82-	wire          hps_f2h_sdram0_data_agent_rf_source_valid;                                                // hps_f2h_sdram0_data_agent:rf_source_valid -> hps_f2h_sdram0_data_agent_rsp_fifo:in_valid
+83-	wire  [219:0] hps_f2h_sdram0_data_agent_rf_source_data;                                                 // hps_f2h_sdram0_data_agent:rf_source_data -> hps_f2h_sdram0_data_agent_rsp_fifo:in_data
+84-	wire          hps_f2h_sdram0_data_agent_rf_source_ready;                                                // hps_f2h_sdram0_data_agent_rsp_fifo:in_ready -> hps_f2h_sdram0_data_agent:rf_source_ready
+85-	wire          hps_f2h_sdram0_data_agent_rf_source_startofpacket;                                        // hps_f2h_sdram0_data_agent:rf_source_startofpacket -> hps_f2h_sdram0_data_agent_rsp_fifo:in_startofpacket
+86-	wire          hps_f2h_sdram0_data_agent_rf_source_endofpacket;                                          // hps_f2h_sdram0_data_agent:rf_source_endofpacket -> hps_f2h_sdram0_data_agent_rsp_fifo:in_endofpacket
+87-	wire          hps_f2h_sdram0_data_agent_rsp_fifo_out_valid;                                             // hps_f2h_sdram0_data_agent_rsp_fifo:out_valid -> hps_f2h_sdram0_data_agent:rf_sink_valid
+88-	wire  [219:0] hps_f2h_sdram0_data_agent_rsp_fifo_out_data;                                              // hps_f2h_sdram0_data_agent_rsp_fifo:out_data -> hps_f2h_sdram0_data_agent:rf_sink_data
+89-	wire          hps_f2h_sdram0_data_agent_rsp_fifo_out_ready;                                             // hps_f2h_sdram0_data_agent:rf_sink_ready -> hps_f2h_sdram0_data_agent_rsp_fifo:out_ready
+90-	wire          hps_f2h_sdram0_data_agent_rsp_fifo_out_startofpacket;                                     // hps_f2h_sdram0_data_agent_rsp_fifo:out_startofpacket -> hps_f2h_sdram0_data_agent:rf_sink_startofpacket
+91-	wire          hps_f2h_sdram0_data_agent_rsp_fifo_out_endofpacket;                                       // hps_f2h_sdram0_data_agent_rsp_fifo:out_endofpacket -> hps_f2h_sdram0_data_agent:rf_sink_endofpacket
+92-	wire          cmd_mux_src_valid;                                                                        // cmd_mux:src_valid -> hps_f2h_sdram0_data_agent:cp_valid
+93-	wire  [218:0] cmd_mux_src_data;                                                                         // cmd_mux:src_data -> hps_f2h_sdram0_data_agent:cp_data
+94-	wire          cmd_mux_src_ready;                                                                        // hps_f2h_sdram0_data_agent:cp_ready -> cmd_mux:src_ready
+95-	wire    [1:0] cmd_mux_src_channel;                                                                      // cmd_mux:src_channel -> hps_f2h_sdram0_data_agent:cp_channel
+96-	wire          cmd_mux_src_startofpacket;                                                                // cmd_mux:src_startofpacket -> hps_f2h_sdram0_data_agent:cp_startofpacket
+97-	wire          cmd_mux_src_endofpacket;                                                                  // cmd_mux:src_endofpacket -> hps_f2h_sdram0_data_agent:cp_endofpacket
+98-	wire          dma_price_reader_data_read_master_agent_cp_valid;                                         // dma_price_reader_Data_Read_Master_agent:cp_valid -> router:sink_valid
+99-	wire  [218:0] dma_price_reader_data_read_master_agent_cp_data;                                          // dma_price_reader_Data_Read_Master_agent:cp_data -> router:sink_data
+100-	wire          dma_price_reader_data_read_master_agent_cp_ready;                                         // router:sink_ready -> dma_price_reader_Data_Read_Master_agent:cp_ready
+101-	wire          dma_price_reader_data_read_master_agent_cp_startofpacket;                                 // dma_price_reader_Data_Read_Master_agent:cp_startofpacket -> router:sink_startofpacket
+102-	wire          dma_price_reader_data_read_master_agent_cp_endofpacket;                                   // dma_price_reader_Data_Read_Master_agent:cp_endofpacket -> router:sink_endofpacket
+103-	wire          router_src_valid;                                                                         // router:src_valid -> cmd_demux:sink_valid
+104-	wire  [218:0] router_src_data;                                                                          // router:src_data -> cmd_demux:sink_data
+105-	wire          router_src_ready;                                                                         // cmd_demux:sink_ready -> router:src_ready
+106-	wire    [1:0] router_src_channel;                                                                       // router:src_channel -> cmd_demux:sink_channel
+107-	wire          router_src_startofpacket;                                                                 // router:src_startofpacket -> cmd_demux:sink_startofpacket
+108-	wire          router_src_endofpacket;                                                                   // router:src_endofpacket -> cmd_demux:sink_endofpacket
+109-	wire          dma_decision_writer_data_write_master_agent_cp_valid;                                     // dma_decision_writer_Data_Write_Master_agent:cp_valid -> router_001:sink_valid
+110-	wire  [218:0] dma_decision_writer_data_write_master_agent_cp_data;                                      // dma_decision_writer_Data_Write_Master_agent:cp_data -> router_001:sink_data
+111-	wire          dma_decision_writer_data_write_master_agent_cp_ready;                                     // router_001:sink_ready -> dma_decision_writer_Data_Write_Master_agent:cp_ready
+112-	wire          dma_decision_writer_data_write_master_agent_cp_startofpacket;                             // dma_decision_writer_Data_Write_Master_agent:cp_startofpacket -> router_001:sink_startofpacket
+113-	wire          dma_decision_writer_data_write_master_agent_cp_endofpacket;                               // dma_decision_writer_Data_Write_Master_agent:cp_endofpacket -> router_001:sink_endofpacket
+=== ADDRESS WIDTH AND SHIFT LOGIC ===
+26:		output wire [27:0]  hps_f2h_sdram0_data_address,                                      //                                        hps_f2h_sdram0_data.address
+40:	wire   [31:0] dma_price_reader_data_read_master_translator_avalon_universal_master_0_address;           // dma_price_reader_Data_Read_Master_translator:uav_address -> dma_price_reader_Data_Read_Master_agent:av_address
+57:	wire   [31:0] dma_decision_writer_data_write_master_translator_avalon_universal_master_0_address;       // dma_decision_writer_Data_Write_Master_translator:uav_address -> dma_decision_writer_Data_Write_Master_agent:av_address
+74:	wire   [31:0] hps_f2h_sdram0_data_agent_m0_address;                                                     // hps_f2h_sdram0_data_agent:m0_address -> hps_f2h_sdram0_data_translator:uav_address
+190:		.uav_address            (dma_price_reader_data_read_master_translator_avalon_universal_master_0_address),                                                        // avalon_universal_master_0.address
+250:		.uav_address            (dma_decision_writer_data_write_master_translator_avalon_universal_master_0_address),       // avalon_universal_master_0.address
+312:		.uav_address            (hps_f2h_sdram0_data_agent_m0_address),                             // avalon_universal_slave_0.address
+323:		.av_address             (hps_f2h_sdram0_data_address),                                      //      avalon_anti_slave_0.address
+550:		.m0_address              (hps_f2h_sdram0_data_agent_m0_address),                             //              m0.address
+=== RESPONSE INTERFACE ===
+88-         value = "608";
+89-         type = "String";
+90-      }
+91-   }
+92:   element dma_decision_dispatcher.Response_Slave
+93-   {
+94-      datum baseAddress
+95-      {
+96-         value = "640";
+97-         type = "String";
+98-      }
+99-   }
+100-   element dma_decision_writer
+101-   {
+102-      datum _sortIndex
+103-      {
+104-         value = "12";
+105-         type = "int";
+106-      }
+107-   }
+--
+1071- <connection
+1072-   kind="avalon"
+1073-   version="18.1"
+1074-   start="hps.h2f_lw_axi_master"
+1075:   end="dma_decision_dispatcher.Response_Slave">
+1076-  <parameter name="arbitrationPriority" value="1" />
+1077-  <parameter name="baseAddress" value="0x0280" />
+1078-  <parameter name="defaultConnection" value="false" />
+1079- </connection>
+1080- <connection
+1081-   kind="avalon"
+1082-   version="18.1"
+1083-   start="hps.h2f_lw_axi_master"
+1084-   end="trading_stream_mmio_0.avs">
+1085-  <parameter name="arbitrationPriority" value="1" />
+1086-  <parameter name="baseAddress" value="0x0100" />
+1087-  <parameter name="defaultConnection" value="false" />
+1088- </connection>
+1089- <connection
+1090-   kind="avalon"

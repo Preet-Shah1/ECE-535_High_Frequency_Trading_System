@@ -2,6 +2,7 @@
 module hft_hps_system (
 	config_clk_clk,
 	control_export_export,
+	cycles_export_export,
 	decision_export_export,
 	reset_n,
 	memory_mem_a,
@@ -62,6 +63,7 @@ module hft_hps_system (
 
 	input		config_clk_clk;
 	output		control_export_export;
+	input	[31:0]	cycles_export_export;
 	input	[1:0]	decision_export_export;
 	input		reset_n;
 	output	[14:0]	memory_mem_a;

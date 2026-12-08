@@ -1,6 +1,7 @@
 	hft_hps_system u0 (
 		.config_clk_clk                      (<connected-to-config_clk_clk>),                      //      config_clk.clk
 		.control_export_export               (<connected-to-control_export_export>),               //  control_export.export
+		.cycles_export_export                (<connected-to-cycles_export_export>),                //   cycles_export.export
 		.decision_export_export              (<connected-to-decision_export_export>),              // decision_export.export
 		.reset_n                             (<connected-to-reset_n>),                             //    global_reset.reset_n
 		.memory_mem_a                        (<connected-to-memory_mem_a>),                        //          memory.mem_a
