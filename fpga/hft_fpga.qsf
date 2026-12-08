@@ -446,4 +446,24 @@ set_global_assignment -name USE_DLL_FREQUENCY_FOR_DQS_DELAY_CHAIN ON
 set_global_assignment -name UNIPHY_SEQUENCER_DQS_CONFIG_ENABLE ON
 set_global_assignment -name OPTIMIZE_MULTI_CORNER_TIMING ON
 set_global_assignment -name ECO_REGENERATE_REPORT ON
+set_global_assignment -name ENABLE_SIGNALTAP OFF
+set_global_assignment -name USE_SIGNALTAP_FILE hft_dma_debug.stp
+set_global_assignment -name SIGNALTAP_FILE hft_dma_debug.stp
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/w5500_probe.sv
+
+set_location_assignment PIN_AC18 -to W5500_SCLK
+set_location_assignment PIN_Y17 -to W5500_MOSI
+set_location_assignment PIN_AD17 -to W5500_MISO
+set_location_assignment PIN_Y18 -to W5500_CS_N
+set_location_assignment PIN_AK16 -to W5500_RST_N
+set_location_assignment PIN_AK18 -to W5500_INT_N
+
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to W5500_SCLK
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to W5500_MOSI
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to W5500_MISO
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to W5500_CS_N
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to W5500_RST_N
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to W5500_INT_N
+
+
 set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top

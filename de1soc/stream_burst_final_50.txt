@@ -1,0 +1,13 @@
+Streaming FPGA burst-MMIO / optimized ARM benchmark
+HPS MMIO base: 0xFF200000, stream offset: 0x100, FIFO chunk: 8
+Measurement: Linux CPU wall time; NOT internal FPGA cycle latency
+Burst policy: 8 writes, wait for count, 8 reads; exclusive peripheral access
+ARM repetitions: 10000; FPGA repetitions: 50
+
+  Prices   ARM ns/price  FPGA ns/price   ARM prices/sec  FPGA prices/sec   FPGA/ARM
+      64          11.71         775.16         85385134          1290062      0.015x
+     256          12.82         766.60         78017645          1304459      0.017x
+    1024          12.72         765.84         78628939          1305756      0.017x
+   10000          12.82         765.77         77982994          1305872      0.017x
+
+ALL BENCHMARK DECISIONS VERIFIED; FPGA FIFO COUNTS RETURN TO ZERO

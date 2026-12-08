@@ -1,0 +1,525 @@
+=== DESCRIPTOR GO-BIT AND BUFFER LOGIC ===
+
+  /****************************************** Combinational Signals **************************************************/
+  generate  // all unnecessary signals and drivers will be optimized away
+    if (MODE == 0)  // MM-->MM
+    begin
+      assign waitrequest = (read_command_full == 1) | (write_command_full == 1) | (sw_reset == 1);
+
+      // information for the CSR or response blocks to use
+      assign sequence_number = {write_sequence_number_d1, read_sequence_number_d1};
+      assign transfer_complete_IRQ_mask = write_transfer_complete_IRQ_mask_d1;
+      assign early_termination_IRQ_mask = 1'b0;
+      assign error_IRQ_mask = 8'h00; 
+
+      // read buffer flow control
+      assign push_read_fifo = go_bit;
+      assign read_park_enable = (read_park == 1) & (read_command_used == 1);  // we want to keep the descriptor in the FIFO when the park bit is set
+      assign read_command_valid = (stop == 0) & (sw_reset == 0) & (stop_issuing_commands == 0) &
+                                  (read_command_empty == 0) & (read_command_empty_d1 == 0) & (read_command_empty_d2 == 0);  // command buffer has two cycles of latency so the empty deassertion need to delayed two cycles but asserted in zero cycles, the time between commands will be at least 2 cycles so this delay is only needed coming out of the empty condition
+      assign issue_read_descriptor = (read_command_valid == 1) & (read_command_ready == 1);
+      assign pop_read_fifo = (issue_read_descriptor == 1) & (read_park_enable == 0);  // don't want to pop the fifo if we are in parked mode
+
+      // write buffer flow control
+      assign push_write_fifo = go_bit;
+      assign write_park_enable = (write_park == 1) & (write_command_used == 1);  // we want to keep the descriptor in the FIFO when the park bit is set
+      assign write_command_valid = (stop == 0) & (sw_reset == 0) & (stop_issuing_commands == 0) &
+                                   (write_command_empty == 0) & (write_command_empty_d1 == 0) & (write_command_empty_d2 == 0);  // command buffer has two cycles of latency so the empty deassertion need to delayed two cycles but asserted in zero cycles, the time between commands will be at least 2 cycles so this delay is only needed coming out of the empty condition
+      assign issue_write_descriptor = (write_command_valid == 1) & (write_command_ready == 1);
+      assign pop_write_fifo = (issue_write_descriptor == 1) & (write_park_enable == 0);  // don't want to pop the fifo if we are in parked mode
+    end
+    else if (MODE == 1)  // MM-->ST
+    begin
+      // information for the CSR or response blocks to use
+      assign sequence_number = {16'h0000, read_sequence_number_d1};
+      assign transfer_complete_IRQ_mask = read_transfer_complete_IRQ_mask_d1;
+      assign early_termination_IRQ_mask = 1'b0;
+      assign error_IRQ_mask = 8'h00;
+
+      assign waitrequest = (read_command_full == 1) | (sw_reset == 1);
+
+      // read buffer flow control
+      assign push_read_fifo = go_bit;
+      assign read_park_enable = (read_park == 1) & (read_command_used == 1);  // we want to keep the descriptor in the FIFO when the park bit is set
+      assign read_command_valid = (stop == 0) & (sw_reset == 0) & (stop_issuing_commands == 0) &
+                                  (read_command_empty == 0) & (read_command_empty_d1 == 0) & (read_command_empty_d2 == 0);  // command buffer has two cycles of latency so the empty deassertion need to delayed two cycles but asserted in zero cycles, the time between commands will be at least 2 cycles so this delay is only needed coming out of the empty condition
+      assign issue_read_descriptor = (read_command_valid == 1) & (read_command_ready == 1);
+      assign pop_read_fifo = (issue_read_descriptor == 1) & (read_park_enable == 0);  // don't want to pop the fifo if we are in parked mode
+
+      // write buffer flow control
+      assign push_write_fifo = 0;
+      assign write_park_enable = 0;
+      assign write_command_valid = 0;
+      assign issue_write_descriptor = 0;
+      assign pop_write_fifo = 0;
+    end
+    else  // ST-->MM
+    begin
+      // information for the CSR or response blocks to use
+      assign sequence_number = {write_sequence_number_d1, 16'h0000};
+      assign transfer_complete_IRQ_mask = write_transfer_complete_IRQ_mask_d1;
+      assign early_termination_IRQ_mask = write_early_termination_IRQ_mask_d1; 
+      assign error_IRQ_mask = write_error_IRQ_mask_d1;
+
+      assign waitrequest = (write_command_full == 1) | (sw_reset == 1);
+
+      // read buffer flow control
+      assign push_read_fifo = 0;
+      assign read_park_enable = 0;
+      assign read_command_valid = 0;
+      assign issue_read_descriptor = 0;
+      assign pop_read_fifo = 0;
+
+      // write buffer flow control
+      assign push_write_fifo = go_bit;
+      assign write_park_enable = (write_park == 1) & (write_command_used == 1);  // we want to keep the descriptor in the FIFO when the park bit is set
+      assign write_command_valid = (stop == 0) & (sw_reset == 0) & (stop_issuing_commands == 0) &
+                                   (write_command_empty == 0) & (write_command_empty_d1 == 0) & (write_command_empty_d2 == 0);  // command buffer has two cycles of latency so the empty deassertion need to delayed two cycles but asserted in zero cycles, the time between commands will be at least 2 cycles so this delay is only needed coming out of the empty condition
+      assign issue_write_descriptor = (write_command_valid == 1) & (write_command_ready == 1);
+      assign pop_write_fifo = (issue_write_descriptor == 1) & (write_park_enable == 0);  // don't want to pop the fifo if we are in parked mode
+    end
+  endgenerate
+
+
+  generate  // go bit is in a different location depending on the width of the slave port
+    if (DATA_WIDTH == 256)
+    begin
+      assign go_bit = (writedata[255] == 1) & (write == 1) & (byteenable[31] == 1) & (waitrequest == 0);
+    end
+    else
+    begin
+      assign go_bit = (writedata[127] == 1) & (write == 1) & (byteenable[15] == 1) & (waitrequest == 0);
+    end
+  endgenerate
+
+  assign write_en = (write == 1) & (waitrequest == 0);
+  /**************************************** End Combinational Signals ************************************************/
+
+endmodule
+=== GENERATED SYSTEM FILES ===
+fpga/hft_hps_system/synthesis/hft_hps_system.v
+fpga/hft_hps_system/synthesis/submodules/altdq_dqs2_acv_connect_to_hard_phy_cyclonev.sv
+fpga/hft_hps_system/synthesis/submodules/altera_avalon_sc_fifo.v
+fpga/hft_hps_system/synthesis/submodules/altera_avalon_st_pipeline_base.v
+fpga/hft_hps_system/synthesis/submodules/altera_avalon_st_pipeline_stage.sv
+fpga/hft_hps_system/synthesis/submodules/altera_default_burst_converter.sv
+fpga/hft_hps_system/synthesis/submodules/altera_incr_burst_converter.sv
+fpga/hft_hps_system/synthesis/submodules/altera_mem_if_dll_cyclonev.sv
+fpga/hft_hps_system/synthesis/submodules/altera_mem_if_hard_memory_controller_top_cyclonev.sv
+fpga/hft_hps_system/synthesis/submodules/altera_mem_if_hhp_qseq_synth_top.v
+fpga/hft_hps_system/synthesis/submodules/altera_mem_if_oct_cyclonev.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_address_alignment.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_arbitrator.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_axi_master_ni.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_burst_adapter.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_burst_adapter_13_1.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_burst_adapter_new.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_burst_adapter_uncmpr.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_burst_uncompressor.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_master_agent.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_master_translator.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_reorder_memory.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_slave_agent.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_slave_translator.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_traffic_limiter.sv
+fpga/hft_hps_system/synthesis/submodules/altera_merlin_width_adapter.sv
+fpga/hft_hps_system/synthesis/submodules/altera_reset_controller.v
+fpga/hft_hps_system/synthesis/submodules/altera_reset_synchronizer.v
+fpga/hft_hps_system/synthesis/submodules/altera_wrap_burst_converter.sv
+fpga/hft_hps_system/synthesis/submodules/byte_enable_generator.v
+fpga/hft_hps_system/synthesis/submodules/csr_block.v
+fpga/hft_hps_system/synthesis/submodules/descriptor_buffers.v
+fpga/hft_hps_system/synthesis/submodules/dispatcher.v
+fpga/hft_hps_system/synthesis/submodules/fifo_with_byteenables.v
+fpga/hft_hps_system/synthesis/submodules/hft_hps_system_control_pio.v
+=== ACTUAL DISPATCHER INSTANCE ===
+fpga/hft_hps_system/synthesis/hft_hps_system.v-228-		.DESCRIPTOR_INTERFACE        (0),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-229-		.DESCRIPTOR_FIFO_DEPTH       (128),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-230-		.ENHANCED_FEATURES           (0),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-231-		.DESCRIPTOR_WIDTH            (128),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-232-		.DESCRIPTOR_BYTEENABLE_WIDTH (16)
+fpga/hft_hps_system/synthesis/hft_hps_system.v:233:	) dma_decision_dispatcher (
+fpga/hft_hps_system/synthesis/hft_hps_system.v-234-		.clk                     (config_clk_clk),                                                                                                                                                                                                                                                        //                clock.clk
+fpga/hft_hps_system/synthesis/hft_hps_system.v-235-		.reset                   (rst_controller_reset_out_reset),                                                                                                                                                                                                                                        //          clock_reset.reset
+fpga/hft_hps_system/synthesis/hft_hps_system.v-236-		.csr_writedata           (mm_interconnect_1_dma_decision_dispatcher_csr_writedata),                                                                                                                                                                                                               //                  CSR.writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-237-		.csr_write               (mm_interconnect_1_dma_decision_dispatcher_csr_write),                                                                                                                                                                                                                   //                     .write
+fpga/hft_hps_system/synthesis/hft_hps_system.v-238-		.csr_byteenable          (mm_interconnect_1_dma_decision_dispatcher_csr_byteenable),                                                                                                                                                                                                              //                     .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v-239-		.csr_readdata            (mm_interconnect_1_dma_decision_dispatcher_csr_readdata),                                                                                                                                                                                                                //                     .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-240-		.csr_read                (mm_interconnect_1_dma_decision_dispatcher_csr_read),                                                                                                                                                                                                                    //                     .read
+fpga/hft_hps_system/synthesis/hft_hps_system.v-241-		.csr_address             (mm_interconnect_1_dma_decision_dispatcher_csr_address),                                                                                                                                                                                                                 //                     .address
+fpga/hft_hps_system/synthesis/hft_hps_system.v-242-		.descriptor_write        (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_write),                                                                                                                                                                                                      //     Descriptor_Slave.write
+fpga/hft_hps_system/synthesis/hft_hps_system.v-243-		.descriptor_waitrequest  (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_waitrequest),                                                                                                                                                                                                //                     .waitrequest
+fpga/hft_hps_system/synthesis/hft_hps_system.v-244-		.descriptor_writedata    (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_writedata),                                                                                                                                                                                                  //                     .writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-245-		.descriptor_byteenable   (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_byteenable),                                                                                                                                                                                                 //                     .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v-246-		.mm_response_waitrequest (mm_interconnect_1_dma_decision_dispatcher_response_slave_waitrequest),                                                                                                                                                                                                  //       Response_Slave.waitrequest
+fpga/hft_hps_system/synthesis/hft_hps_system.v-247-		.mm_response_byteenable  (mm_interconnect_1_dma_decision_dispatcher_response_slave_byteenable),                                                                                                                                                                                                   //                     .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v-248-		.mm_response_address     (mm_interconnect_1_dma_decision_dispatcher_response_slave_address),                                                                                                                                                                                                      //                     .address
+fpga/hft_hps_system/synthesis/hft_hps_system.v-249-		.mm_response_readdata    (mm_interconnect_1_dma_decision_dispatcher_response_slave_readdata),                                                                                                                                                                                                     //                     .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-250-		.mm_response_read        (mm_interconnect_1_dma_decision_dispatcher_response_slave_read),                                                                                                                                                                                                         //                     .read
+fpga/hft_hps_system/synthesis/hft_hps_system.v-251-		.src_write_master_data   (dma_decision_dispatcher_write_command_source_data),                                                                                                                                                                                                                     // Write_Command_Source.data
+fpga/hft_hps_system/synthesis/hft_hps_system.v-252-		.src_write_master_valid  (dma_decision_dispatcher_write_command_source_valid),                                                                                                                                                                                                                    //                     .valid
+fpga/hft_hps_system/synthesis/hft_hps_system.v-253-		.src_write_master_ready  (dma_decision_dispatcher_write_command_source_ready),                                                                                                                                                                                                                    //                     .ready
+fpga/hft_hps_system/synthesis/hft_hps_system.v-254-		.snk_write_master_data   (dma_decision_writer_response_source_data),                                                                                                                                                                                                                              //  Write_Response_Sink.data
+fpga/hft_hps_system/synthesis/hft_hps_system.v-255-		.snk_write_master_valid  (dma_decision_writer_response_source_valid),                                                                                                                                                                                                                             //                     .valid
+fpga/hft_hps_system/synthesis/hft_hps_system.v-256-		.snk_write_master_ready  (dma_decision_writer_response_source_ready),                                                                                                                                                                                                                             //                     .ready
+fpga/hft_hps_system/synthesis/hft_hps_system.v-257-		.csr_irq                 (),                                                                                                                                                                                                                                                                      //              csr_irq.irq
+fpga/hft_hps_system/synthesis/hft_hps_system.v-258-		.src_response_data       (),                                                                                                                                                                                                                                                                      //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-259-		.src_response_valid      (),                                                                                                                                                                                                                                                                      //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-260-		.src_response_ready      (1'b0),                                                                                                                                                                                                                                                                  //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-261-		.snk_descriptor_data     (128'b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000),                                                                                                                                 //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-262-		.snk_descriptor_valid    (1'b0),                                                                                                                                                                                                                                                                  //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-263-		.snk_descriptor_ready    (),                                                                                                                                                                                                                                                                      //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-264-		.src_read_master_data    (),                                                                                                                                                                                                                                                                      //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-265-		.src_read_master_valid   (),                                                                                                                                                                                                                                                                      //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-266-		.src_read_master_ready   (1'b0),                                                                                                                                                                                                                                                                  //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-267-		.snk_read_master_data    (256'b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000), //          (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-268-		.snk_read_master_valid   (1'b0),                                                                                                                                                                                                                                                                  //          (terminated)
+--
+fpga/hft_hps_system/synthesis/hft_hps_system.v-324-		.DESCRIPTOR_INTERFACE        (0),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-325-		.DESCRIPTOR_FIFO_DEPTH       (128),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-326-		.ENHANCED_FEATURES           (0),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-327-		.DESCRIPTOR_WIDTH            (128),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-328-		.DESCRIPTOR_BYTEENABLE_WIDTH (16)
+fpga/hft_hps_system/synthesis/hft_hps_system.v:329:	) dma_price_dispatcher (
+fpga/hft_hps_system/synthesis/hft_hps_system.v-330-		.clk                     (config_clk_clk),                                                                                                                                                                                                                                                        //               clock.clk
+fpga/hft_hps_system/synthesis/hft_hps_system.v-331-		.reset                   (rst_controller_reset_out_reset),                                                                                                                                                                                                                                        //         clock_reset.reset
+fpga/hft_hps_system/synthesis/hft_hps_system.v-332-		.csr_writedata           (mm_interconnect_1_dma_price_dispatcher_csr_writedata),                                                                                                                                                                                                                  //                 CSR.writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-333-		.csr_write               (mm_interconnect_1_dma_price_dispatcher_csr_write),                                                                                                                                                                                                                      //                    .write
+fpga/hft_hps_system/synthesis/hft_hps_system.v-334-		.csr_byteenable          (mm_interconnect_1_dma_price_dispatcher_csr_byteenable),                                                                                                                                                                                                                 //                    .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v-335-		.csr_readdata            (mm_interconnect_1_dma_price_dispatcher_csr_readdata),                                                                                                                                                                                                                   //                    .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-336-		.csr_read                (mm_interconnect_1_dma_price_dispatcher_csr_read),                                                                                                                                                                                                                       //                    .read
+fpga/hft_hps_system/synthesis/hft_hps_system.v-337-		.csr_address             (mm_interconnect_1_dma_price_dispatcher_csr_address),                                                                                                                                                                                                                    //                    .address
+fpga/hft_hps_system/synthesis/hft_hps_system.v-338-		.descriptor_write        (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_write),                                                                                                                                                                                                         //    Descriptor_Slave.write
+fpga/hft_hps_system/synthesis/hft_hps_system.v-339-		.descriptor_waitrequest  (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_waitrequest),                                                                                                                                                                                                   //                    .waitrequest
+fpga/hft_hps_system/synthesis/hft_hps_system.v-340-		.descriptor_writedata    (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_writedata),                                                                                                                                                                                                     //                    .writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-341-		.descriptor_byteenable   (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_byteenable),                                                                                                                                                                                                    //                    .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v-342-		.src_read_master_data    (dma_price_dispatcher_read_command_source_data),                                                                                                                                                                                                                         // Read_Command_Source.data
+fpga/hft_hps_system/synthesis/hft_hps_system.v-343-		.src_read_master_valid   (dma_price_dispatcher_read_command_source_valid),                                                                                                                                                                                                                        //                    .valid
+fpga/hft_hps_system/synthesis/hft_hps_system.v-344-		.src_read_master_ready   (dma_price_dispatcher_read_command_source_ready),                                                                                                                                                                                                                        //                    .ready
+fpga/hft_hps_system/synthesis/hft_hps_system.v-345-		.snk_read_master_data    (dma_price_reader_response_source_data),                                                                                                                                                                                                                                 //  Read_Response_Sink.data
+fpga/hft_hps_system/synthesis/hft_hps_system.v-346-		.snk_read_master_valid   (dma_price_reader_response_source_valid),                                                                                                                                                                                                                                //                    .valid
+fpga/hft_hps_system/synthesis/hft_hps_system.v-347-		.snk_read_master_ready   (dma_price_reader_response_source_ready),                                                                                                                                                                                                                                //                    .ready
+fpga/hft_hps_system/synthesis/hft_hps_system.v-348-		.csr_irq                 (),                                                                                                                                                                                                                                                                      //             csr_irq.irq
+fpga/hft_hps_system/synthesis/hft_hps_system.v-349-		.src_response_data       (),                                                                                                                                                                                                                                                                      //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-350-		.src_response_valid      (),                                                                                                                                                                                                                                                                      //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-351-		.src_response_ready      (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-352-		.snk_descriptor_data     (128'b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000),                                                                                                                                 //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-353-		.snk_descriptor_valid    (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-354-		.snk_descriptor_ready    (),                                                                                                                                                                                                                                                                      //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-355-		.mm_response_waitrequest (),                                                                                                                                                                                                                                                                      //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-356-		.mm_response_byteenable  (4'b0000),                                                                                                                                                                                                                                                               //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-357-		.mm_response_address     (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-358-		.mm_response_readdata    (),                                                                                                                                                                                                                                                                      //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-359-		.mm_response_read        (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-360-		.src_write_master_data   (),                                                                                                                                                                                                                                                                      //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-361-		.src_write_master_valid  (),                                                                                                                                                                                                                                                                      //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-362-		.src_write_master_ready  (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-363-		.snk_write_master_data   (256'b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000), //         (terminated)
+fpga/hft_hps_system/synthesis/hft_hps_system.v-364-		.snk_write_master_valid  (1'b0),                                                                                                                                                                                                                                                                  //         (terminated)
+--
+fpga/hft_hps_system/synthesis/hft_hps_system.v-631-		.hps_h2f_lw_axi_master_rresp                                       (hps_h2f_lw_axi_master_rresp),                                            //                                                            .rresp
+fpga/hft_hps_system/synthesis/hft_hps_system.v-632-		.hps_h2f_lw_axi_master_rlast                                       (hps_h2f_lw_axi_master_rlast),                                            //                                                            .rlast
+fpga/hft_hps_system/synthesis/hft_hps_system.v-633-		.hps_h2f_lw_axi_master_rvalid                                      (hps_h2f_lw_axi_master_rvalid),                                           //                                                            .rvalid
+fpga/hft_hps_system/synthesis/hft_hps_system.v-634-		.hps_h2f_lw_axi_master_rready                                      (hps_h2f_lw_axi_master_rready),                                           //                                                            .rready
+fpga/hft_hps_system/synthesis/hft_hps_system.v-635-		.config_clk_out_clk_clk                                            (config_clk_clk),                                                         //                                          config_clk_out_clk.clk
+fpga/hft_hps_system/synthesis/hft_hps_system.v:636:		.dma_price_dispatcher_clock_reset_reset_bridge_in_reset_reset      (rst_controller_reset_out_reset),                                         //      dma_price_dispatcher_clock_reset_reset_bridge_in_reset.reset
+fpga/hft_hps_system/synthesis/hft_hps_system.v-637-		.hps_h2f_lw_axi_master_agent_clk_reset_reset_bridge_in_reset_reset (rst_controller_001_reset_out_reset),                                     // hps_h2f_lw_axi_master_agent_clk_reset_reset_bridge_in_reset.reset
+fpga/hft_hps_system/synthesis/hft_hps_system.v-638-		.control_pio_s1_address                                            (mm_interconnect_1_control_pio_s1_address),                               //                                              control_pio_s1.address
+fpga/hft_hps_system/synthesis/hft_hps_system.v-639-		.control_pio_s1_write                                              (mm_interconnect_1_control_pio_s1_write),                                 //                                                            .write
+fpga/hft_hps_system/synthesis/hft_hps_system.v-640-		.control_pio_s1_readdata                                           (mm_interconnect_1_control_pio_s1_readdata),                              //                                                            .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-641-		.control_pio_s1_writedata                                          (mm_interconnect_1_control_pio_s1_writedata),                             //                                                            .writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-642-		.control_pio_s1_chipselect                                         (mm_interconnect_1_control_pio_s1_chipselect),                            //                                                            .chipselect
+fpga/hft_hps_system/synthesis/hft_hps_system.v-643-		.cycles_pio_s1_address                                             (mm_interconnect_1_cycles_pio_s1_address),                                //                                               cycles_pio_s1.address
+fpga/hft_hps_system/synthesis/hft_hps_system.v-644-		.cycles_pio_s1_readdata                                            (mm_interconnect_1_cycles_pio_s1_readdata),                               //                                                            .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-645-		.decision_pio_s1_address                                           (mm_interconnect_1_decision_pio_s1_address),                              //                                             decision_pio_s1.address
+fpga/hft_hps_system/synthesis/hft_hps_system.v-646-		.decision_pio_s1_readdata                                          (mm_interconnect_1_decision_pio_s1_readdata),                             //                                                            .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v:647:		.dma_decision_dispatcher_CSR_address                               (mm_interconnect_1_dma_decision_dispatcher_csr_address),                  //                                 dma_decision_dispatcher_CSR.address
+fpga/hft_hps_system/synthesis/hft_hps_system.v:648:		.dma_decision_dispatcher_CSR_write                                 (mm_interconnect_1_dma_decision_dispatcher_csr_write),                    //                                                            .write
+fpga/hft_hps_system/synthesis/hft_hps_system.v:649:		.dma_decision_dispatcher_CSR_read                                  (mm_interconnect_1_dma_decision_dispatcher_csr_read),                     //                                                            .read
+fpga/hft_hps_system/synthesis/hft_hps_system.v:650:		.dma_decision_dispatcher_CSR_readdata                              (mm_interconnect_1_dma_decision_dispatcher_csr_readdata),                 //                                                            .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v:651:		.dma_decision_dispatcher_CSR_writedata                             (mm_interconnect_1_dma_decision_dispatcher_csr_writedata),                //                                                            .writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v:652:		.dma_decision_dispatcher_CSR_byteenable                            (mm_interconnect_1_dma_decision_dispatcher_csr_byteenable),               //                                                            .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v:653:		.dma_decision_dispatcher_Descriptor_Slave_write                    (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_write),       //                    dma_decision_dispatcher_Descriptor_Slave.write
+fpga/hft_hps_system/synthesis/hft_hps_system.v:654:		.dma_decision_dispatcher_Descriptor_Slave_writedata                (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_writedata),   //                                                            .writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v:655:		.dma_decision_dispatcher_Descriptor_Slave_byteenable               (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_byteenable),  //                                                            .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v:656:		.dma_decision_dispatcher_Descriptor_Slave_waitrequest              (mm_interconnect_1_dma_decision_dispatcher_descriptor_slave_waitrequest), //                                                            .waitrequest
+fpga/hft_hps_system/synthesis/hft_hps_system.v:657:		.dma_decision_dispatcher_Response_Slave_address                    (mm_interconnect_1_dma_decision_dispatcher_response_slave_address),       //                      dma_decision_dispatcher_Response_Slave.address
+fpga/hft_hps_system/synthesis/hft_hps_system.v:658:		.dma_decision_dispatcher_Response_Slave_read                       (mm_interconnect_1_dma_decision_dispatcher_response_slave_read),          //                                                            .read
+fpga/hft_hps_system/synthesis/hft_hps_system.v:659:		.dma_decision_dispatcher_Response_Slave_readdata                   (mm_interconnect_1_dma_decision_dispatcher_response_slave_readdata),      //                                                            .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v:660:		.dma_decision_dispatcher_Response_Slave_byteenable                 (mm_interconnect_1_dma_decision_dispatcher_response_slave_byteenable),    //                                                            .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v:661:		.dma_decision_dispatcher_Response_Slave_waitrequest                (mm_interconnect_1_dma_decision_dispatcher_response_slave_waitrequest),   //                                                            .waitrequest
+fpga/hft_hps_system/synthesis/hft_hps_system.v:662:		.dma_price_dispatcher_CSR_address                                  (mm_interconnect_1_dma_price_dispatcher_csr_address),                     //                                    dma_price_dispatcher_CSR.address
+fpga/hft_hps_system/synthesis/hft_hps_system.v:663:		.dma_price_dispatcher_CSR_write                                    (mm_interconnect_1_dma_price_dispatcher_csr_write),                       //                                                            .write
+fpga/hft_hps_system/synthesis/hft_hps_system.v:664:		.dma_price_dispatcher_CSR_read                                     (mm_interconnect_1_dma_price_dispatcher_csr_read),                        //                                                            .read
+fpga/hft_hps_system/synthesis/hft_hps_system.v:665:		.dma_price_dispatcher_CSR_readdata                                 (mm_interconnect_1_dma_price_dispatcher_csr_readdata),                    //                                                            .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v:666:		.dma_price_dispatcher_CSR_writedata                                (mm_interconnect_1_dma_price_dispatcher_csr_writedata),                   //                                                            .writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v:667:		.dma_price_dispatcher_CSR_byteenable                               (mm_interconnect_1_dma_price_dispatcher_csr_byteenable),                  //                                                            .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v:668:		.dma_price_dispatcher_Descriptor_Slave_write                       (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_write),          //                       dma_price_dispatcher_Descriptor_Slave.write
+fpga/hft_hps_system/synthesis/hft_hps_system.v:669:		.dma_price_dispatcher_Descriptor_Slave_writedata                   (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_writedata),      //                                                            .writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v:670:		.dma_price_dispatcher_Descriptor_Slave_byteenable                  (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_byteenable),     //                                                            .byteenable
+fpga/hft_hps_system/synthesis/hft_hps_system.v:671:		.dma_price_dispatcher_Descriptor_Slave_waitrequest                 (mm_interconnect_1_dma_price_dispatcher_descriptor_slave_waitrequest),    //                                                            .waitrequest
+fpga/hft_hps_system/synthesis/hft_hps_system.v-672-		.price_pio_s1_address                                              (mm_interconnect_1_price_pio_s1_address),                                 //                                                price_pio_s1.address
+fpga/hft_hps_system/synthesis/hft_hps_system.v-673-		.price_pio_s1_write                                                (mm_interconnect_1_price_pio_s1_write),                                   //                                                            .write
+fpga/hft_hps_system/synthesis/hft_hps_system.v-674-		.price_pio_s1_readdata                                             (mm_interconnect_1_price_pio_s1_readdata),                                //                                                            .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-675-		.price_pio_s1_writedata                                            (mm_interconnect_1_price_pio_s1_writedata),                               //                                                            .writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-676-		.price_pio_s1_chipselect                                           (mm_interconnect_1_price_pio_s1_chipselect),                              //                                                            .chipselect
+fpga/hft_hps_system/synthesis/hft_hps_system.v-677-		.status_pio_s1_address                                             (mm_interconnect_1_status_pio_s1_address),                                //                                               status_pio_s1.address
+fpga/hft_hps_system/synthesis/hft_hps_system.v-678-		.status_pio_s1_readdata                                            (mm_interconnect_1_status_pio_s1_readdata),                               //                                                            .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-679-		.trading_stream_mmio_0_avs_address                                 (mm_interconnect_1_trading_stream_mmio_0_avs_address),                    //                                   trading_stream_mmio_0_avs.address
+fpga/hft_hps_system/synthesis/hft_hps_system.v-680-		.trading_stream_mmio_0_avs_write                                   (mm_interconnect_1_trading_stream_mmio_0_avs_write),                      //                                                            .write
+fpga/hft_hps_system/synthesis/hft_hps_system.v-681-		.trading_stream_mmio_0_avs_read                                    (mm_interconnect_1_trading_stream_mmio_0_avs_read),                       //                                                            .read
+fpga/hft_hps_system/synthesis/hft_hps_system.v-682-		.trading_stream_mmio_0_avs_readdata                                (mm_interconnect_1_trading_stream_mmio_0_avs_readdata),                   //                                                            .readdata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-683-		.trading_stream_mmio_0_avs_writedata                               (mm_interconnect_1_trading_stream_mmio_0_avs_writedata),                  //                                                            .writedata
+fpga/hft_hps_system/synthesis/hft_hps_system.v-684-		.trading_stream_mmio_0_avs_waitrequest                             (mm_interconnect_1_trading_stream_mmio_0_avs_waitrequest)                 //                                                            .waitrequest
+fpga/hft_hps_system/synthesis/hft_hps_system.v-685-	);
+fpga/hft_hps_system/synthesis/hft_hps_system.v-686-
+fpga/hft_hps_system/synthesis/hft_hps_system.v-687-	hft_hps_system_irq_mapper irq_mapper (
+fpga/hft_hps_system/synthesis/hft_hps_system.v-688-		.clk        (),                 //       clk.clk
+fpga/hft_hps_system/synthesis/hft_hps_system.v-689-		.reset      (),                 // clk_reset.reset
+fpga/hft_hps_system/synthesis/hft_hps_system.v-690-		.sender_irq (hps_f2h_irq0_irq)  //    sender.irq
+fpga/hft_hps_system/synthesis/hft_hps_system.v-691-	);
+fpga/hft_hps_system/synthesis/hft_hps_system.v-692-
+fpga/hft_hps_system/synthesis/hft_hps_system.v-693-	hft_hps_system_irq_mapper irq_mapper_001 (
+fpga/hft_hps_system/synthesis/hft_hps_system.v-694-		.clk        (),                 //       clk.clk
+fpga/hft_hps_system/synthesis/hft_hps_system.v-695-		.reset      (),                 // clk_reset.reset
+fpga/hft_hps_system/synthesis/hft_hps_system.v-696-		.sender_irq (hps_f2h_irq1_irq)  //    sender.irq
+fpga/hft_hps_system/synthesis/hft_hps_system.v-697-	);
+fpga/hft_hps_system/synthesis/hft_hps_system.v-698-
+fpga/hft_hps_system/synthesis/hft_hps_system.v-699-	altera_reset_controller #(
+fpga/hft_hps_system/synthesis/hft_hps_system.v-700-		.NUM_RESET_INPUTS          (1),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-701-		.OUTPUT_RESET_SYNC_EDGES   ("deassert"),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-702-		.SYNC_DEPTH                (2),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-703-		.RESET_REQUEST_PRESENT     (0),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-704-		.RESET_REQ_WAIT_TIME       (1),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-705-		.MIN_RST_ASSERTION_TIME    (3),
+fpga/hft_hps_system/synthesis/hft_hps_system.v-706-		.RESET_REQ_EARLY_DSRT_TIME (1),
+=== ADDRESS TRANSLATOR IMPLEMENTATION ===
+52-
+53-   //Optional Port Declarations
+54-   USE_READDATAVALID       = 1,
+55-   USE_WAITREQUEST         = 1,
+56-   USE_READRESPONSE        = 0,
+57-   USE_WRITERESPONSE       = 0,
+58-
+59-   //Variable Addressing
+60:   AV_SYMBOLS_PER_WORD     = 4,
+61:   AV_ADDRESS_SYMBOLS      = 0,
+62-   AV_BURSTCOUNT_SYMBOLS   = 0,
+63:   BITS_PER_WORD           = clog2_plusone(AV_SYMBOLS_PER_WORD - 1),
+64-   UAV_ADDRESS_W           = 38,
+65-   UAV_BURSTCOUNT_W        = 10,
+66-   UAV_DATA_W              = 32,
+67-
+68-   AV_CONSTANT_BURST_BEHAVIOR       = 0,
+69-   UAV_CONSTANT_BURST_BEHAVIOR      = 0,
+70-   CHIPSELECT_THROUGH_READLATENCY   = 0,
+71-
+--
+149-         max=two;
+150-   endfunction // int
+151-
+152-   localparam AV_READ_WAIT_INDEXED      = (AV_SETUP_WAIT_CYCLES + AV_READ_WAIT_CYCLES);
+153-   localparam AV_WRITE_WAIT_INDEXED     = (AV_SETUP_WAIT_CYCLES + AV_WRITE_WAIT_CYCLES);
+154-   localparam AV_DATA_HOLD_INDEXED      = (AV_WRITE_WAIT_INDEXED + AV_DATA_HOLD_CYCLES);
+155-   localparam LOG2_OF_LATENCY_SUM       = max(clog2_plusone(AV_READ_WAIT_INDEXED + 1),clog2_plusone(AV_DATA_HOLD_INDEXED + 1));
+156-   localparam BURSTCOUNT_SHIFT_SELECTOR = AV_BURSTCOUNT_SYMBOLS ? 0 : BITS_PER_WORD;
+157:   localparam ADDRESS_SHIFT_SELECTOR    = AV_ADDRESS_SYMBOLS ? 0 : BITS_PER_WORD;
+158-   localparam ADDRESS_HIGH              = ( UAV_ADDRESS_W > AV_ADDRESS_W + ADDRESS_SHIFT_SELECTOR ) ?
+159-                                          AV_ADDRESS_W :
+160-                                          UAV_ADDRESS_W - ADDRESS_SHIFT_SELECTOR;
+161-   localparam BURSTCOUNT_HIGH           = ( UAV_BURSTCOUNT_W > AV_BURSTCOUNT_W + BURSTCOUNT_SHIFT_SELECTOR ) ?
+162-                                          AV_BURSTCOUNT_W :
+163-                                          UAV_BURSTCOUNT_W - BURSTCOUNT_SHIFT_SELECTOR;
+164-   localparam BYTEENABLE_ADDRESS_BITS   = ( clog2_plusone(UAV_BYTEENABLE_W) - 1 ) >= 1 ? clog2_plusone(UAV_BYTEENABLE_W) - 1 : 1;
+165-
+166-
+167-   // Calculate the symbols per word as the power of 2 extended symbols per word
+168:   wire [31 : 0] symbols_per_word_int = 2**(clog2_plusone(AV_SYMBOLS_PER_WORD[UAV_BURSTCOUNT_W : 0] - 1));
+169-   wire [UAV_BURSTCOUNT_W-1 : 0] symbols_per_word = symbols_per_word_int[UAV_BURSTCOUNT_W-1 : 0];
+170-
+171-   // +--------------------------------
+172-   // |Backwards Compatibility Signals
+173-   // +--------------------------------
+174-   assign av_clken = (USE_UAV_CLKEN) ? uav_clken : 1'b1;
+175-   assign av_debugaccess = uav_debugaccess;
+176-
+--
+252-      end
+253-   end
+254-
+255-   logic [BYTEENABLE_ADDRESS_BITS-1:0] temp_wire;
+256-
+257-   always@* begin
+258-      if( AV_REQUIRE_UNALIGNED_ADDRESSES == 1) begin
+259-         temp_wire = decode_byteenable(uav_byteenable);
+260:         real_uav_address = { uav_address[UAV_ADDRESS_W - 1 : BYTEENABLE_ADDRESS_BITS ], temp_wire[BYTEENABLE_ADDRESS_BITS - 1 : 0 ] };
+261-      end else begin
+262:         real_uav_address = uav_address;
+263-      end
+264-
+265:      av_address = real_uav_address[ADDRESS_HIGH - 1  + ADDRESS_SHIFT_SELECTOR : ADDRESS_SHIFT_SELECTOR ];
+266-      if( AV_CONSTANT_BURST_BEHAVIOR && !UAV_CONSTANT_BURST_BEHAVIOR && ~av_beginbursttransfer )
+267:         av_address = address_reg;
+268-   end
+269-
+270-   always@* begin
+271-      av_burstcount=uav_burstcount[BURSTCOUNT_HIGH - 1 + BURSTCOUNT_SHIFT_SELECTOR : BURSTCOUNT_SHIFT_SELECTOR ];
+272-      if( AV_CONSTANT_BURST_BEHAVIOR && !UAV_CONSTANT_BURST_BEHAVIOR && ~av_beginbursttransfer )
+273-         av_burstcount = burstcount_reg;
+274-   end
+275-
+=== RESPONSE FIFO IMPLEMENTATION ===
+59-
+60-
+61-module response_block (
+62-  clk,
+63-  reset,
+64-
+65:  mm_response_readdata,
+66:  mm_response_read,
+67-  mm_response_address,
+68-  mm_response_byteenable,
+69-  mm_response_waitrequest,
+70-
+71-  src_response_data,
+72-  src_response_valid,
+73:  src_response_ready,
+74-
+75-  sw_reset,
+76-  response_watermark,
+77-  response_fifo_full,
+78:  response_fifo_empty,
+79-  done_strobe,
+80-  actual_bytes_transferred,
+81-  error,
+82-  early_termination,
+83-  transfer_complete_IRQ_mask,
+84-  error_IRQ_mask,
+85-  early_termination_IRQ_mask,
+86-  descriptor_buffer_full
+87-);
+88-
+89-
+90-  parameter RESPONSE_PORT = 0;   // when disabled all the outputs will be disconnected by the component wrapper
+--
+92-  parameter FIFO_DEPTH_LOG2 = 8;
+93-  localparam FIFO_WIDTH = (RESPONSE_PORT == 0)? 41 : 51;  // when 'RESPONSE_PORT' is 1 then the response port is set to streaming and must pass the interrupt masks as well
+94-
+95-  input clk;
+96-  input reset;
+97-
+98:  output wire [31:0] mm_response_readdata;
+99:  input mm_response_read;
+100-  input mm_response_address;  // only have 2 addresses
+101-  input [3:0] mm_response_byteenable;
+102-  output wire mm_response_waitrequest;
+103-
+104-  output wire [255:0] src_response_data;  // not going to use all these bits, the remainder will be grounded
+105-  output wire src_response_valid;
+106:  input src_response_ready;
+107-
+108-  input sw_reset;
+109-  output wire [15:0] response_watermark;
+110-  output wire response_fifo_full;
+111:  output wire response_fifo_empty;
+112-  input done_strobe;
+113-  input [31:0] actual_bytes_transferred;
+114-  input [7:0] error;
+115-  input early_termination;
+116-  // all of these signals are only used the ST source response port since the pre-fetching master component will handle the interrupt generation as apposed to the CSR block
+117-  input transfer_complete_IRQ_mask;
+118-  input [7:0] error_IRQ_mask;
+119-  input early_termination_IRQ_mask;
+120-  input descriptor_buffer_full;  // handy signal for the prefetching master to use so that it known when to blast a new descriptor into the dispatcher
+121-
+122-
+123-  /* internal signals and registers */
+--
+131-
+132-  generate
+133-    if (RESPONSE_PORT == 0)  // slave port used for response data
+134-    begin
+135-
+136-      assign fifo_input = {early_termination, error, actual_bytes_transferred};  
+137:      assign fifo_read = (mm_response_read == 1) & (fifo_empty == 0) & (mm_response_address == 1) & (mm_response_byteenable[3] == 1);  // reading from the upper byte (byte offset 7) pops the fifo
+138-      scfifo the_response_FIFO (
+139-        .clock (clk),
+140-        .aclr (reset),
+141-        .sclr (sw_reset),
+142-        .data (fifo_input),
+143-        .wrreq (done_strobe),
+144-        .rdreq (fifo_read),
+145-        .q (fifo_output),
+146-        .full (fifo_full),
+147-        .empty (fifo_empty),
+148-        .usedw (fifo_used)
+149-      );
+--
+155-      defparam the_response_FIFO.overflow_checking = "OFF";
+156-      defparam the_response_FIFO.underflow_checking = "OFF";
+157-      defparam the_response_FIFO.add_ram_output_register = "ON";
+158-      defparam the_response_FIFO.lpm_type = "scfifo";
+159-
+160-      // either actual bytes transfered when address == 0 or {zero padding, early_termination, error[7:0]} when address = 1
+161:      assign mm_response_readdata = (mm_response_address == 0)? fifo_output[31:0] : {{23{1'b0}}, fifo_output[40:32]};
+162:      assign mm_response_waitrequest = fifo_empty;
+163-      assign response_watermark = {{(16-(FIFO_DEPTH_LOG2+1)){1'b0}}, fifo_full, fifo_used};  // zero padding plus the 'true used' FIFO amount
+164-      assign response_fifo_full = fifo_full;
+165:      assign response_fifo_empty = fifo_empty;
+166-
+167-      // no streaming port so ground all of its outputs
+168-      assign src_response_data = 0;
+169-      assign src_response_valid = 0;
+170-
+171-    end
+172-    else if (RESPONSE_PORT == 1)  // streaming source port used for response data (prefetcher will catch this data)
+173-    begin
+174-
+175-      assign fifo_input = {early_termination_IRQ_mask, error_IRQ_mask, transfer_complete_IRQ_mask, early_termination, error, actual_bytes_transferred};
+176:      assign fifo_read = (fifo_empty == 0) & (src_response_ready == 1);
+177-      scfifo the_response_FIFO (
+178-        .clock (clk),
+179-        .aclr (reset | sw_reset),
+180-        .data (fifo_input),
+181-        .wrreq (done_strobe),
+182-        .rdreq (fifo_read),
+183-        .q (fifo_output),
+184-        .full (fifo_full),
+185-        .empty (fifo_empty),
+186-        .usedw (fifo_used)
+187-      );
+188-      defparam the_response_FIFO.lpm_width = FIFO_WIDTH;
+--
+193-      defparam the_response_FIFO.overflow_checking = "OFF";
+194-      defparam the_response_FIFO.underflow_checking = "OFF";
+195-      defparam the_response_FIFO.add_ram_output_register = "ON";
+196-      defparam the_response_FIFO.lpm_type = "scfifo";
+197-
+198-      assign src_response_data = {{204{1'b0}}, descriptor_buffer_full, fifo_output};  // zero padding the upper bits, also sending out the descriptor buffer full signal to simplify the throttling in the prefetching master (bit 52)
+199:      assign src_response_valid = (fifo_empty == 0);
+200-      assign response_watermark = {{(16-(FIFO_DEPTH_LOG2+1)){1'b0}}, fifo_full, fifo_used};  // zero padding plus the 'true used' FIFO amount;
+201-      assign response_fifo_full = fifo_full;
+202:      assign response_fifo_empty = fifo_empty;
+203-
+204-      // no slave port so ground all of its outputs
+205:      assign mm_response_readdata = 0;
+206-      assign mm_response_waitrequest = 0;
+207-
+208-    end
+209-    else  // no response port so grounding all outputs
+210-    begin
+211-
+212-      assign fifo_input = 0;
+213-      assign fifo_output = 0;
+214:      assign mm_response_readdata = 0;
+215-      assign mm_response_waitrequest = 0;
+216-      assign src_response_data = 0;
+217-      assign src_response_valid = 0;
+218-      assign response_watermark = 0;
+219-      assign response_fifo_full = 0;
+220:      assign response_fifo_empty = 0;
+221-
+222-    end
+223-  endgenerate
+224-
+225-endmodule

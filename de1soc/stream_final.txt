@@ -1,0 +1,12 @@
+Streaming FPGA / optimized ARM benchmark
+HPS MMIO base: 0xFF200000, stream offset: 0x100, FIFO chunk: 8
+Measurement: Linux CPU wall time; NOT internal FPGA cycle latency
+ARM repetitions: 10000; FPGA repetitions: 7
+
+  Prices   ARM ns/price  FPGA ns/price   ARM prices/sec  FPGA prices/sec   FPGA/ARM
+      64          11.46        1397.03         87253730           715804      0.008x
+     256          12.98        1388.98         77034926           719951      0.009x
+    1024          12.51        1387.12         79946892           720919      0.009x
+   10000          12.53        1387.49         79817074           720727      0.009x
+
+ALL BENCHMARK DECISIONS VERIFIED; FPGA FIFO COUNTS RETURN TO ZERO

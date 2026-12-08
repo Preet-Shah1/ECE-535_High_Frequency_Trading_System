@@ -1,0 +1,5 @@
+seed=9876 decisions=64000000 BUY=9765632 SELL=54233356 HOLD=1012
+CPU: 1.161609 s, 55.096 M decisions/s
+PASS: all 128 per-lane counts match
+FPGA cycles=1000000 compute=0.020000 s rate=3200.000 M/s speedup=58.080x
+FPGA wall including launch and readback=0.020141 s speedup=57.674x

@@ -21,3 +21,59 @@ __pycache__/
 
 # Editor
 .vscode/
+# Historical development backups
+/PRE_W5500_BACKUP/
+/W5500_BEFORE_*/
+/W5500_PROBE_WORKING/
+/benchmark_backup/
+/final_64lane_backup/
+/market_fast_backup_*/
+/linux_img_backup/
+
+# Duplicate experimental backups
+/FINAL_RESULTS/W5500_BEFORE_*/
+/FINAL_RESULTS/W5500_ECHO_*/
+/FINAL_RESULTS/W5500_FREQUENCY_SWEEP/
+/FINAL_RESULTS/FINAL_W5500_MARKET_WORKING/
+
+# Temporary archives and drafts
+*.zip
+*.tar.gz
+*.pre_market
+/documentation_draft/
+
+# Compiled software
+*.o
+*.ko
+*.exe
+*.elf
+
+# Large disk images
+*.img
+*.iso
+*.vhd
+*.vhdx
+
+# Historical FPGA bitstreams
+**/*BACKUP.sof
+**/*WORKING.sof
+
+# Preserve final experimental reports
+!/artifacts/*.summary
+
+# Historical preloader build environment
+/software/hft_dma_preloader/
+
+# Generated simulation executable
+/w5500_market_integration/adapter_test
+
+# Duplicate historical RTL snapshots
+/FINAL_RESULTS/BEFORE_SYNTHETIC_*/
+/FINAL_RESULTS/rtl/
+/FINAL_RESULTS/rtl_fast_market/
+/FINAL_RESULTS/hft_fpga.qsf
+/FINAL_RESULTS/hft_hps_system.qsys
+
+# Historical SignalTap captures
+/fpga/output_files/*.csv
+/fpga/hft_dma_debug.csv
