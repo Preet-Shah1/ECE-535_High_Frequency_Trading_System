@@ -127,78 +127,159 @@ module w5500_probe # (parameter integer HALF_DIV=5) (
  endcase end end
 endmodule
 
-// Dedicated 128-bit market packet mailbox, same Avalon interface.
+// V2 synthetic application core. Network and mailbox interface unchanged.
+// Two processing cycles: pairwise reduction, then final reduction.
 module w5500_synthetic_packet_core (
- input wire clk, reset_n,
- input wire [2:0] avs_address,
- input wire avs_read, avs_write,
- input wire [31:0] avs_writedata,
- output reg [31:0] avs_readdata,
- output wire avs_waitrequest
+    input wire clk, reset_n,
+    input wire [2:0] avs_address,
+    input wire avs_read, avs_write,
+    input wire [31:0] avs_writedata,
+    output reg [31:0] avs_readdata,
+    output wire avs_waitrequest
 );
- reg busy;
- reg [3:0] loaded;
- reg error_flag;
- reg [31:0] completed;
- reg [31:0] cycles;
-    reg [15:0] words[0:7];
-    reg [15:0] bid[0:3], ask[0:3], bqty[0:3], aqty[0:3], last[0:3];
+    reg busy, stage, stats_valid;
+    reg [3:0] loaded;
+    reg error_flag;
+    reg [31:0] completed, cycles;
+    reg [15:0] words [0:7];
+    reg [15:0] reply [0:7];
+    reg [15:0] bid [0:3], ask [0:3], bqty [0:3], aqty [0:3];
     reg [3:0] valid_book;
-    reg [15:0] reply[0:7];
-    wire [7:0] symbol=words[1][7:0], typ=words[1][15:8];
-    wire [1:0] slot=symbol[1:0];
-    wire snapshot=typ==1;
-    wire [15:0] bp=snapshot?words[2]:bid[slot];
-    wire [15:0] ap=snapshot?words[3]:ask[slot];
-    wire [15:0] bq=snapshot?words[4]:bqty[slot];
-    wire [15:0] aq=snapshot?words[5]:aqty[slot];
-    wire [15:0] lp=words[6], qty=words[7];
-    wire [7:0] side=lp<10000?8'd1:lp>10000?8'd2:8'd0;
-    wire market_ok=symbol<4 && (snapshot || (typ==2 && valid_book[slot])) && bp!=0 && ap>=bp && lp!=0;
-    wire [7:0] risk=!market_ok?8'd1:(qty==0 || qty>100)?8'd2:
-        ((side==1 && qty>aq)||(side==2 && qty>bq))?8'd3:8'd0;
-    integer i;
+    // Only seven previous samples are needed; the eighth is the new input.
+    reg [15:0] history [0:3][0:6];
+    reg [16:0] pair_sum [0:3];
+    reg [15:0] pair_min [0:3], pair_max [0:3];
+
+    wire [7:0] symbol = words[1][7:0];
+    wire [7:0] typ = words[1][15:8];
+    wire [1:0] slot = symbol[1:0];
+    wire snapshot = typ == 1;
+    wire reset_stream = typ == 0 && symbol < 4;
+    wire [15:0] bp = snapshot ? words[2] : bid[slot];
+    wire [15:0] ap = snapshot ? words[3] : ask[slot];
+    wire [15:0] bq = snapshot ? words[4] : bqty[slot];
+    wire [15:0] aq = snapshot ? words[5] : aqty[slot];
+    wire [15:0] lp = words[6];
+    wire [15:0] qty = words[7];
+    wire [7:0] side = lp < 10000 ? 8'd1 : lp > 10000 ? 8'd2 : 8'd0;
+    wire market_ok = symbol < 4 &&
+        (snapshot || (typ == 2 && valid_book[slot])) &&
+        bp != 0 && ap >= bp && lp != 0;
+    wire [7:0] risk = !market_ok ? 8'd1 :
+        (qty == 0 || qty > 100) ? 8'd2 :
+        ((side == 1 && qty > aq) || (side == 2 && qty > bq)) ? 8'd3 : 8'd0;
+
+    wire [15:0] sample [0:7];
+    assign sample[0] = lp;
+    genvar g;
+    generate
+        for (g = 1; g < 8; g = g + 1) begin : samples
+            assign sample[g] = valid_book[slot] ? history[slot][g-1] : lp;
+        end
+    endgenerate
+
+    function automatic [15:0] min16(input [15:0] a, input [15:0] b);
+        begin min16 = a < b ? a : b; end
+    endfunction
+    function automatic [15:0] max16(input [15:0] a, input [15:0] b);
+        begin max16 = a > b ? a : b; end
+    endfunction
+
+    wire [18:0] sum8 = {2'b0,pair_sum[0]} + {2'b0,pair_sum[1]} +
+                       {2'b0,pair_sum[2]} + {2'b0,pair_sum[3]};
+    wire [15:0] minimum = min16(min16(pair_min[0], pair_min[1]),
+                               min16(pair_min[2], pair_min[3]));
+    wire [15:0] maximum = max16(max16(pair_max[0], pair_max[1]),
+                               max16(pair_max[2], pair_max[3]));
+    integer i, j;
+
     assign avs_waitrequest = 1'b0;
     always @* begin
         avs_readdata = 0;
         case (avs_address)
-          0: avs_readdata={reply[1],reply[0]};
-          1: avs_readdata={reply[3],reply[2]};
-          2: avs_readdata={reply[5],reply[4]};
-          3: avs_readdata={reply[7],reply[6]};
-          4: avs_readdata={30'b0,error_flag,busy};
-          5: avs_readdata=cycles;
-          6: avs_readdata=32'h4d4b5432;
-          7: avs_readdata=completed;
+            0: avs_readdata = {reply[1], reply[0]};
+            1: avs_readdata = {reply[3], reply[2]};
+            2: avs_readdata = {reply[5], reply[4]};
+            3: avs_readdata = {reply[7], reply[6]};
+            4: avs_readdata = {30'b0, error_flag, busy};
+            5: avs_readdata = cycles;
+            6: avs_readdata = 32'h53544132; // STA2
+            7: avs_readdata = completed;
         endcase
     end
+
     always @(posedge clk or negedge reset_n) begin
         if (!reset_n) begin
-            busy<=0; loaded<=0; error_flag<=0; completed<=0; cycles<=0; valid_book<=0;
-            for(i=0;i<8;i=i+1) begin words[i]<=0; reply[i]<=0; end
-            for(i=0;i<4;i=i+1) begin bid[i]<=0; ask[i]<=0; bqty[i]<=0; aqty[i]<=0; last[i]<=0; end
+            busy <= 0; stage <= 0; stats_valid <= 0;
+            loaded <= 0; error_flag <= 0; completed <= 0; cycles <= 0;
+            valid_book <= 0;
+            for (i = 0; i < 8; i = i + 1) begin
+                words[i] <= 0; reply[i] <= 0;
+            end
+            for (i = 0; i < 4; i = i + 1) begin
+                bid[i] <= 0; ask[i] <= 0; bqty[i] <= 0; aqty[i] <= 0;
+                pair_sum[i] <= 0; pair_min[i] <= 0; pair_max[i] <= 0;
+                for (j = 0; j < 7; j = j + 1) history[i][j] <= 0;
+            end
         end else begin
-            if (busy) begin
-            if(market_ok) begin
-                bid[slot]<=bp; ask[slot]<=ap; bqty[slot]<=bq; aqty[slot]<=aq; last[slot]<=lp; valid_book[slot]<=1;
+            if (busy && !stage) begin
+                reply[0] <= words[0];
+                reply[1] <= {8'd128, symbol};
+                reply[2] <= reset_stream ? 16'h8000 : {risk, (risk == 0 ? side : 8'd0)};
+                reply[3] <= !reset_stream && risk == 0 ?
+                            (side == 1 ? ap : side == 2 ? bp : 16'd0) : 16'd0;
+                reply[4] <= !reset_stream && risk == 0 && side != 0 ? qty : 16'd0;
+                stats_valid <= market_ok;
+
+                if (reset_stream) begin
+                    valid_book[slot] <= 0;
+                    bid[slot] <= 0; ask[slot] <= 0;
+                    bqty[slot] <= 0; aqty[slot] <= 0;
+                    for (j = 0; j < 7; j = j + 1) history[slot][j] <= 0;
+                end else if (market_ok) begin
+                    bid[slot] <= bp; ask[slot] <= ap;
+                    bqty[slot] <= bq; aqty[slot] <= aq;
+                    valid_book[slot] <= 1;
+                    // Each pair is reduced concurrently.
+                    for (i = 0; i < 4; i = i + 1) begin
+                        pair_sum[i] <= {1'b0,sample[2*i]} + {1'b0,sample[2*i+1]};
+                        pair_min[i] <= min16(sample[2*i], sample[2*i+1]);
+                        pair_max[i] <= max16(sample[2*i], sample[2*i+1]);
+                    end
+                    history[slot][0] <= lp;
+                    for (j = 1; j < 7; j = j + 1) begin
+                        history[slot][j] <= valid_book[slot] ? history[slot][j-1] : lp;
+                    end
+                end
+                stage <= 1;
+                cycles <= 1;
+            end else if (busy && stage) begin
+                reply[5] <= stats_valid ? sum8[18:3] : 16'd0;
+                reply[6] <= stats_valid ? minimum : 16'd0;
+                reply[7] <= stats_valid ? maximum : 16'd0;
+                busy <= 0;
+                stage <= 0;
+                cycles <= cycles + 1;
+                completed <= completed + 1;
             end
-            reply[0]<=words[0]; reply[1]<={8'd128,symbol};
-            reply[2]<={risk,(risk==0?side:8'd0)};
-            reply[3]<=risk==0?(side==1?ap:side==2?bp:16'd0):16'd0;
-            reply[4]<=risk==0 && side!=0?qty:16'd0;
-            reply[5]<=market_ok?bp:16'd0; reply[6]<=market_ok?ap:16'd0; reply[7]<=market_ok?lp:16'd0;
-                busy<=0; cycles<=1; completed<=completed+1;
-            end
+
             if (avs_write && !avs_read) begin
-                if (busy) error_flag<=1;
-                else if (avs_address<4) begin
-                    if (avs_address==0) begin loaded<=4'b0001; error_flag<=0; end
-                    else if (avs_address==1 && loaded==4'b0001) loaded<=4'b0011;
-                    else if (avs_address==2 && loaded==4'b0011) loaded<=4'b0111;
-                    else if (avs_address==3 && loaded==4'b0111) begin loaded<=0; busy<=1; cycles<=0; end
-                    else begin loaded<=0; error_flag<=1; end
-                    words[{avs_address[1:0],1'b0}]<=avs_writedata[15:0];
-                    words[{avs_address[1:0],1'b1}]<=avs_writedata[31:16];
+                if (busy) error_flag <= 1;
+                else if (avs_address < 4) begin
+                    if (avs_address == 0) begin
+                        loaded <= 4'b0001;
+                        error_flag <= 0;
+                    end else if (avs_address == 1 && loaded == 4'b0001)
+                        loaded <= 4'b0011;
+                    else if (avs_address == 2 && loaded == 4'b0011)
+                        loaded <= 4'b0111;
+                    else if (avs_address == 3 && loaded == 4'b0111) begin
+                        loaded <= 0; busy <= 1; stage <= 0; cycles <= 0;
+                    end else begin
+                        loaded <= 0; error_flag <= 1;
+                    end
+                    words[{avs_address[1:0],1'b0}] <= avs_writedata[15:0];
+                    words[{avs_address[1:0],1'b1}] <= avs_writedata[31:16];
                 end
             end
         end

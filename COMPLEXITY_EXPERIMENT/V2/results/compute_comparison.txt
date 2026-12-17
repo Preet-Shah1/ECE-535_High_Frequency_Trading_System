@@ -1,0 +1,45 @@
+===== RUN 1 =====
+PASS: 10115 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 231.140 ns/call
+Checksum: 69922395900
+PASS: 10142 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 336.743 ns/call
+Checksum: 69949857500
+===== RUN 2 =====
+PASS: 10115 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 224.881 ns/call
+Checksum: 69922395900
+PASS: 10142 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 336.144 ns/call
+Checksum: 69949857500
+===== RUN 3 =====
+PASS: 10115 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 213.536 ns/call
+Checksum: 69922395900
+PASS: 10142 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 322.488 ns/call
+Checksum: 69949857500
+===== RUN 4 =====
+PASS: 10115 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 216.552 ns/call
+Checksum: 69922395900
+PASS: 10142 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 322.794 ns/call
+Checksum: 69949857500
+===== RUN 5 =====
+PASS: 10115 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 225.408 ns/call
+Checksum: 69922395900
+PASS: 10142 computation-only reference vectors
+Measured calls: 1000000
+Mean computation + replay/checksum overhead: 336.737 ns/call
+Checksum: 69949857500

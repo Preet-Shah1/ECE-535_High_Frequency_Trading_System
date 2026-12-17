@@ -1,0 +1,12 @@
+ECE535 synthetic complexity experiment V2 — local validation
+
+Environment: x86_64 Linux container, GCC, Python 3.
+PASS: V2 UDP server compiled using -O2 -Wall -Wextra -Werror -std=c99.
+PASS: V1 computation replay matched all 10,115 reference vectors.
+PASS: V2 computation replay matched all 10,142 reference vectors.
+PASS: all 10,000 measured input payloads (except sequence numbers) and original response words 1–4 agree across V1 and V2 oracle workloads.
+PASS: V2 UDP server passed two consecutive 10,142-transaction localhost runs without a process restart. Explicit per-stream resets make runs reproducible.
+PASS: original network module source is text-identical to baseline (line endings normalized).
+
+No hardware performance claim follows from these tests.
+Icarus Verilog and Quartus were not installed in this environment. The RTL adapter testbench is supplied but has not been executed here. Two application cycles is a design target until RTL simulation passes. Physical FPGA timing closure, end-to-end operation, ARM execution time, ALMs and power are not yet measured.
