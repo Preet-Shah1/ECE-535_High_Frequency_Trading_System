@@ -1,0 +1,10 @@
+Completed locally on x86 Linux:
+- C server and computation replay compiled with GCC -O2 -Wall -Wextra -Werror -std=c99.
+- All 10,248 computation reference vectors passed; one million replay calls completed.
+- Two consecutive full 10,248-response UDP loopback runs passed using the same server process.
+- Measured input payloads match V1 and V2 except sequence numbers.
+- V3 transport is text-identical to V2 (normalized LF).
+- Installer dry-run, replacement and idempotence passed in a disposable mock repository.
+Not verified: SystemVerilog compilation/simulation (no simulator available here), Quartus synthesis,
+fit, timing closure, DE1-SoC execution or physical Ethernet performance. Seven cycles is a target.
+Local x86 timing is not a DE1-SoC benchmark result.

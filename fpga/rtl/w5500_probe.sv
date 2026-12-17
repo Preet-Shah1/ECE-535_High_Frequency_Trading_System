@@ -127,8 +127,7 @@ module w5500_probe # (parameter integer HALF_DIV=5) (
  endcase end end
 endmodule
 
-// V2 synthetic application core. Network and mailbox interface unchanged.
-// Two processing cycles: pairwise reduction, then final reduction.
+// V3 synthetic application core. Seven registered processing stages.
 module w5500_synthetic_packet_core (
     input wire clk, reset_n,
     input wire [2:0] avs_address,
@@ -137,19 +136,33 @@ module w5500_synthetic_packet_core (
     output reg [31:0] avs_readdata,
     output wire avs_waitrequest
 );
-    reg busy, stage, stats_valid;
+    reg busy, stats_valid;
+    reg [2:0] stage;
     reg [3:0] loaded;
     reg error_flag;
     reg [31:0] completed, cycles;
-    reg [15:0] words [0:7];
-    reg [15:0] reply [0:7];
+    reg [15:0] words [0:7], reply [0:7];
     reg [15:0] bid [0:3], ask [0:3], bqty [0:3], aqty [0:3];
     reg [3:0] valid_book;
-    // Only seven previous samples are needed; the eighth is the new input.
-    reg [15:0] history [0:3][0:6];
-    reg [16:0] pair_sum [0:3];
-    reg [15:0] pair_min [0:3], pair_max [0:3];
-
+    reg [15:0] history [0:3][0:30];
+    reg [15:0] samples [0:31];
+    reg [31:0] squares [0:31];
+    reg [17:0] weights [0:31];
+    reg [20:0] gsum [0:7];
+    reg [36:0] gsq [0:7];
+    reg [21:0] gw [0:7];
+    reg [15:0] gmin [0:7], gmax [0:7];
+    reg [20:0] hsum [0:1];
+    reg [36:0] hsq [0:1];
+    reg [21:0] hw [0:1];
+    reg [15:0] hmin [0:1], hmax [0:1];
+    reg [20:0] total;
+    reg [36:0] total_sq;
+    reg [21:0] total_w;
+    reg [15:0] minimum, maximum;
+    reg [41:0] total_squared;
+    wire [41:0] variance_numerator = {total_sq,5'b0} - total_squared;
+    integer i,j;
     wire [7:0] symbol = words[1][7:0];
     wire [7:0] typ = words[1][15:8];
     wire [1:0] slot = symbol[1:0];
@@ -169,29 +182,12 @@ module w5500_synthetic_packet_core (
         (qty == 0 || qty > 100) ? 8'd2 :
         ((side == 1 && qty > aq) || (side == 2 && qty > bq)) ? 8'd3 : 8'd0;
 
-    wire [15:0] sample [0:7];
-    assign sample[0] = lp;
-    genvar g;
-    generate
-        for (g = 1; g < 8; g = g + 1) begin : samples
-            assign sample[g] = valid_book[slot] ? history[slot][g-1] : lp;
-        end
-    endgenerate
-
     function automatic [15:0] min16(input [15:0] a, input [15:0] b);
         begin min16 = a < b ? a : b; end
     endfunction
     function automatic [15:0] max16(input [15:0] a, input [15:0] b);
         begin max16 = a > b ? a : b; end
     endfunction
-
-    wire [18:0] sum8 = {2'b0,pair_sum[0]} + {2'b0,pair_sum[1]} +
-                       {2'b0,pair_sum[2]} + {2'b0,pair_sum[3]};
-    wire [15:0] minimum = min16(min16(pair_min[0], pair_min[1]),
-                               min16(pair_min[2], pair_min[3]));
-    wire [15:0] maximum = max16(max16(pair_max[0], pair_max[1]),
-                               max16(pair_max[2], pair_max[3]));
-    integer i, j;
 
     assign avs_waitrequest = 1'b0;
     always @* begin
@@ -203,7 +199,7 @@ module w5500_synthetic_packet_core (
             3: avs_readdata = {reply[7], reply[6]};
             4: avs_readdata = {30'b0, error_flag, busy};
             5: avs_readdata = cycles;
-            6: avs_readdata = 32'h53544132; // STA2
+            6: avs_readdata = 32'h53544133; // STA3
             7: avs_readdata = completed;
         endcase
     end
@@ -213,56 +209,81 @@ module w5500_synthetic_packet_core (
             busy <= 0; stage <= 0; stats_valid <= 0;
             loaded <= 0; error_flag <= 0; completed <= 0; cycles <= 0;
             valid_book <= 0;
-            for (i = 0; i < 8; i = i + 1) begin
-                words[i] <= 0; reply[i] <= 0;
+            for (i=0;i<8;i=i+1) begin words[i]<=0; reply[i]<=0; end
+            for (i=0;i<4;i=i+1) begin
+                bid[i]<=0; ask[i]<=0; bqty[i]<=0; aqty[i]<=0;
+                for(j=0;j<31;j=j+1) history[i][j]<=0;
             end
-            for (i = 0; i < 4; i = i + 1) begin
-                bid[i] <= 0; ask[i] <= 0; bqty[i] <= 0; aqty[i] <= 0;
-                pair_sum[i] <= 0; pair_min[i] <= 0; pair_max[i] <= 0;
-                for (j = 0; j < 7; j = j + 1) history[i][j] <= 0;
-            end
+            // Datapath registers need no reset: all are written before use.
         end else begin
-            if (busy && !stage) begin
-                reply[0] <= words[0];
-                reply[1] <= {8'd128, symbol};
-                reply[2] <= reset_stream ? 16'h8000 : {risk, (risk == 0 ? side : 8'd0)};
-                reply[3] <= !reset_stream && risk == 0 ?
-                            (side == 1 ? ap : side == 2 ? bp : 16'd0) : 16'd0;
-                reply[4] <= !reset_stream && risk == 0 && side != 0 ? qty : 16'd0;
-                stats_valid <= market_ok;
-
-                if (reset_stream) begin
-                    valid_book[slot] <= 0;
-                    bid[slot] <= 0; ask[slot] <= 0;
-                    bqty[slot] <= 0; aqty[slot] <= 0;
-                    for (j = 0; j < 7; j = j + 1) history[slot][j] <= 0;
-                end else if (market_ok) begin
-                    bid[slot] <= bp; ask[slot] <= ap;
-                    bqty[slot] <= bq; aqty[slot] <= aq;
-                    valid_book[slot] <= 1;
-                    // Each pair is reduced concurrently.
-                    for (i = 0; i < 4; i = i + 1) begin
-                        pair_sum[i] <= {1'b0,sample[2*i]} + {1'b0,sample[2*i+1]};
-                        pair_min[i] <= min16(sample[2*i], sample[2*i+1]);
-                        pair_max[i] <= max16(sample[2*i], sample[2*i+1]);
-                    end
-                    history[slot][0] <= lp;
-                    for (j = 1; j < 7; j = j + 1) begin
-                        history[slot][j] <= valid_book[slot] ? history[slot][j-1] : lp;
-                    end
-                end
-                stage <= 1;
-                cycles <= 1;
-            end else if (busy && stage) begin
-                reply[5] <= stats_valid ? sum8[18:3] : 16'd0;
-                reply[6] <= stats_valid ? minimum : 16'd0;
-                reply[7] <= stats_valid ? maximum : 16'd0;
-                busy <= 0;
-                stage <= 0;
+            if (busy) begin
                 cycles <= cycles + 1;
-                completed <= completed + 1;
+                case(stage)
+                0: begin
+                    reply[0] <= words[0];
+                    reply[1] <= {8'd128,symbol};
+                    reply[2] <= reset_stream ? 16'h8000 : {risk,(risk==0 ? side : 8'd0)};
+                    stats_valid <= market_ok;
+                    samples[0] <= lp;
+                    for(j=1;j<32;j=j+1)
+                        samples[j] <= valid_book[slot] ? history[slot][j-1] : lp;
+                    if(reset_stream) begin
+                        valid_book[slot]<=0;
+                        bid[slot]<=0; ask[slot]<=0; bqty[slot]<=0; aqty[slot]<=0;
+                        for(j=0;j<31;j=j+1) history[slot][j]<=0;
+                    end else if(market_ok) begin
+                        valid_book[slot]<=1;
+                        bid[slot]<=bp; ask[slot]<=ap; bqty[slot]<=bq; aqty[slot]<=aq;
+                        history[slot][0]<=lp;
+                        for(j=1;j<31;j=j+1)
+                            history[slot][j]<=valid_book[slot] ? history[slot][j-1] : lp;
+                    end
+                    stage<=1;
+                end
+                1: begin
+                    for(i=0;i<32;i=i+1) begin
+                        squares[i] <= samples[i] * samples[i];
+                        weights[i] <= i<16 ? ({2'b0,samples[i]} + {1'b0,samples[i],1'b0}) : {2'b0,samples[i]};
+                    end
+                    stage<=2;
+                end
+                2: begin
+                    for(i=0;i<8;i=i+1) begin
+                        gsum[i] <= {5'b0,samples[4*i]} + {5'b0,samples[4*i+1]} + {5'b0,samples[4*i+2]} + {5'b0,samples[4*i+3]};
+                        gsq[i] <= {5'b0,squares[4*i]} + {5'b0,squares[4*i+1]} + {5'b0,squares[4*i+2]} + {5'b0,squares[4*i+3]};
+                        gw[i] <= {4'b0,weights[4*i]} + {4'b0,weights[4*i+1]} + {4'b0,weights[4*i+2]} + {4'b0,weights[4*i+3]};
+                        gmin[i] <= min16(min16(samples[4*i],samples[4*i+1]),min16(samples[4*i+2],samples[4*i+3]));
+                        gmax[i] <= max16(max16(samples[4*i],samples[4*i+1]),max16(samples[4*i+2],samples[4*i+3]));
+                    end
+                    stage<=3;
+                end
+                3: begin
+                    for(i=0;i<2;i=i+1) begin
+                        hsum[i]<=gsum[4*i]+gsum[4*i+1]+gsum[4*i+2]+gsum[4*i+3];
+                        hsq[i]<=gsq[4*i]+gsq[4*i+1]+gsq[4*i+2]+gsq[4*i+3];
+                        hw[i]<=gw[4*i]+gw[4*i+1]+gw[4*i+2]+gw[4*i+3];
+                        hmin[i]<=min16(min16(gmin[4*i],gmin[4*i+1]),min16(gmin[4*i+2],gmin[4*i+3]));
+                        hmax[i]<=max16(max16(gmax[4*i],gmax[4*i+1]),max16(gmax[4*i+2],gmax[4*i+3]));
+                    end
+                    stage<=4;
+                end
+                4: begin
+                    total<=hsum[0]+hsum[1]; total_sq<=hsq[0]+hsq[1]; total_w<=hw[0]+hw[1];
+                    minimum<=min16(hmin[0],hmin[1]); maximum<=max16(hmax[0],hmax[1]);
+                    stage<=5;
+                end
+                5: begin total_squared<=total*total; stage<=6; end
+                6: begin
+                    reply[3]<=stats_valid ? total[20:5] : 16'd0;
+                    reply[4]<=stats_valid ? minimum : 16'd0;
+                    reply[5]<=stats_valid ? maximum : 16'd0;
+                    reply[6]<=stats_valid ? total_w[21:6] : 16'd0;
+                    reply[7]<=stats_valid ? variance_numerator[41:26] : 16'd0;
+                    busy<=0; stage<=0; completed<=completed+1;
+                end
+                default: begin busy<=0; error_flag<=1; end
+                endcase
             end
-
             if (avs_write && !avs_read) begin
                 if (busy) error_flag <= 1;
                 else if (avs_address < 4) begin
