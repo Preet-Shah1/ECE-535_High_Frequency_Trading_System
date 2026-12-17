@@ -1,0 +1,2 @@
+seq,phase,mode,request_hex,reply_hex,expected_hex,rtt_us,pass
+0,directed,arm,00000001ac26742732003c00de260a00,,00000080010074270a00ac267427de26,,0
